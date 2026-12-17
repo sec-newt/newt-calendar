@@ -137,12 +137,9 @@ internal fun repeatWords(raw: String, event: EventDraft, zone: ZoneId, today: Lo
         is ParsedRule.Known -> {
             val next = parsed.rule.occurrences(event.start, zone, today, 5).map { it.toLocalDate() }
             // No-break spaces inside each date, so "29 Sep" never splits across two lines.
-            val dates = datesWithYears(next, today).replace(' ', NBSP).replace(",$NBSP", ", ")
-            parsed.rule.describe() + if (next.isEmpty()) "\nNo more dates" else "\nNext: $dates"
+            parsed.rule.describe() + if (next.isEmpty()) "\nNo more dates" else keepDatesWhole("\nNext: " + datesWithYears(next, today))
         }
     }
-
-private const val NBSP = '\u00A0'
 
 /** "At the start", "15 min before", "1 h before", "1 h 30 min before", "2 days before". */
 internal fun reminderWords(minutes: Int): String = when {

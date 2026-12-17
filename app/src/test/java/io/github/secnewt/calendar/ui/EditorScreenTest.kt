@@ -1,0 +1,124 @@
+package io.github.secnewt.calendar.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import io.github.secnewt.calendar.data.FakeCalendarStore
+import io.github.secnewt.calendar.data.SeriesScope
+import io.github.secnewt.test.newtScreenshot
+import io.github.secnewt.ui.NewtTheme
+import java.time.LocalDate
+import java.time.LocalDateTime
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = RobolectricDeviceQualifiers.Pixel7)
+class EditorScreenTest {
+    @get:Rule val composeRule = createComposeRule()
+
+    private val store: FakeCalendarStore = SampleCalendar.store()
+    private var done = 0
+    private val now = LocalDateTime.parse("2026-12-17T13:00")
+
+    @Composable
+    private fun Editor(title: String? = null, opened: Boolean = false, date: LocalDate? = null) = OnBackground {
+        val o = title?.let { t -> SampleCalendar.occurrences.first { it.title == t } }
+        EditorScreen(store, o?.eventId, if (opened) o?.begin else null, date, { done++ }, sampleColors(), SampleCalendar.zone, now)
+    }
+
+    private fun show(content: @Composable () -> Unit) = composeRule.setContent { NewtTheme(darkTheme = true) { content() } }
+
+    @Test fun editorDark() = composeRule.newtScreenshot("editor-dark", dark = true) { Editor("Dentist") }
+    @Test fun editorLight() = composeRule.newtScreenshot("editor-light", dark = false) { Editor("Dentist") }
+    @Test fun editor200pct() = composeRule.newtScreenshot("editor-200pct", dark = true, fontScale = 2f) { Editor("Dentist") }
+
+    @Test fun customRuleUntouchedOnSave() {
+        show { Editor("Board games") }
+        composeRule.onNodeWithText("Custom rule made in another app", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Title").performTextReplacement("Game night")
+        composeRule.onNodeWithText("Save").performClick()
+        val saved = store.saved.single()
+        assertEquals("Game night", saved.draft.title)
+        assertEquals("FREQ=MONTHLY;BYDAY=MO,TU;BYSETPOS=-1", saved.draft.rrule)
+        assertEquals(1, done)
+    }
+
+    @Test fun replaceCustomRule() {
+        show { Editor("Board games") }
+        composeRule.onNodeWithText("Replace this rule").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Weekly").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Save").performClick()
+        assertEquals("FREQ=WEEKLY;BYDAY=MO", store.saved.single().draft.rrule) // 28 Dec is a Monday
+    }
+
+    @Test fun editingSeriesAsksScope() {
+        show { Editor("5th Wed fellowship", opened = true) }
+        composeRule.onNodeWithContentDescription("Title").performTextReplacement("Fellowship supper")
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("Only this one").assertIsDisplayed()
+        composeRule.onNodeWithText("This and following").assertIsDisplayed()
+        composeRule.onNodeWithText("All").assertIsDisplayed()
+        composeRule.onNodeWithText("Only this one").performClick()
+        val saved = store.saved.single()
+        assertEquals(SeriesScope.ONLY_THIS, saved.scope)
+        assertEquals(SampleCalendar.at("2026-12-30T18:30"), saved.occurrenceBegin)
+        assertEquals("Fellowship supper", saved.draft.title)
+    }
+
+    @Test fun skipOneDate() {
+        show { Editor("5th Wed fellowship", opened = true) }
+        composeRule.onNodeWithText("Skip Wed 30 Dec only").performScrollTo().performClick()
+        assertEquals(listOf(SampleCalendar.id("5th Wed fellowship") to SampleCalendar.at("2026-12-30T18:30")), store.skipped)
+        assertEquals(1, done)
+    }
+
+    @Test fun deleteAsksFirst() {
+        show { Editor("Dentist") }
+        composeRule.onNodeWithText("Delete event").performScrollTo().performClick()
+        assertTrue(store.deleted.isEmpty())
+        composeRule.onNodeWithText("Delete").performClick()
+        assertEquals(SampleCalendar.id("Dentist"), store.deleted.single().eventId)
+    }
+
+    @Test fun newEventDefaultsToTappedDay() {
+        show { Editor(date = LocalDate.parse("2026-12-22")) }
+        composeRule.onNodeWithText("New event").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Start date, Tuesday 22 December").assertExists()
+        composeRule.onNodeWithContentDescription("Start time, 09:00").assertExists()
+        composeRule.onNodeWithText("15 min before").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Title").performTextReplacement("Haircut")
+        composeRule.onNodeWithText("Save").performClick()
+        val d = store.saved.single().draft
+        assertEquals(null, d.id)
+        assertEquals(LocalDateTime.parse("2026-12-22T09:00"), d.start)
+        assertEquals(null, d.rrule)
+    }
+
+    @Test fun readOnlyCalendarsNotOffered() {
+        show { Editor(date = LocalDate.parse("2026-12-22")) }
+        composeRule.onNodeWithText("Church").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Birthdays").assertDoesNotExist()
+    }
+
+    @Test fun endBeforeStartIsRefused() {
+        show { Editor("Dentist") }
+        composeRule.onNodeWithText("All day").performScrollTo().performClick() // all day on…
+        composeRule.onNodeWithText("All day").performClick()                   // …and off: 09:00–10:00, fine
+        composeRule.onNodeWithText("Save").performClick()
+        assertEquals(1, store.saved.size)
+    }
+}

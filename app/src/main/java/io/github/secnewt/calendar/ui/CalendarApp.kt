@@ -45,8 +45,6 @@ fun CalendarApp(
     zone: ZoneId = ZoneId.systemDefault(),
     destination: Destination = Destination.Month(today),
     destinationKey: Int = 0,
-    onNewEvent: (LocalDate) -> Unit = {},
-    onEdit: (EventDraft, Long?) -> Unit = { _, _ -> },
 ) {
     if (!hasPermission) {
         PermissionScreen(onAskPermission)
@@ -57,6 +55,11 @@ fun CalendarApp(
     var monthVersion by rememberSaveable { mutableIntStateOf(0) }
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
     var openBegin by rememberSaveable { mutableStateOf<Long?>(null) }
+    // The editor, on top of everything: a new event (no id, a date) or a change (id, and the date opened).
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var editId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editBegin by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
 
     LaunchedEffect(destinationKey) {
         when (destination) {
@@ -77,6 +80,29 @@ fun CalendarApp(
     val calendars = remember(store) { store.calendars() }
     val colors = remember(calendars, colorMode, palette, overrides) {
         resolveColors(calendars.associate { it.id to it.color }, colorMode, palette, overrides)
+    }
+
+    val onNewEvent = { date: LocalDate ->
+        editId = null; editBegin = null; editDate = date; editing = true
+    }
+    val onEdit = { event: EventDraft, begin: Long? ->
+        editId = event.id; editBegin = begin; editDate = null; editing = true
+    }
+
+    if (editing) {
+        val close = {
+            editing = false
+            // A deleted event, or one date of a series that became its own event: back to the views.
+            val shown = openId
+            if (shown != null && (editBegin != null || store.event(shown) == null)) openId = null
+        }
+        BackHandler { close() }
+        Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
+            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+                EditorScreen(store, editId, editBegin, editDate, close, colors, zone, java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone))
+            }
+        }
+        return
     }
 
     val shownId = openId
