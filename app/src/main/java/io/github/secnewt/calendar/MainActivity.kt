@@ -1,6 +1,7 @@
 package io.github.secnewt.calendar
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -8,16 +9,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.secnewt.calendar.colors.ColorPrefs
 import io.github.secnewt.calendar.data.ProviderCalendarStore
+import io.github.secnewt.calendar.nav.Destination
+import io.github.secnewt.calendar.nav.route
 import io.github.secnewt.calendar.ui.CalendarApp
 import io.github.secnewt.ui.NewtLookTheme
 import io.github.secnewt.ui.NewtTheme
 import io.github.secnewt.ui.rememberFamilyLook
 import java.time.LocalDate
+import java.time.ZoneId
 
 class MainActivity : ComponentActivity() {
     private val store by lazy { ProviderCalendarStore(this) }
@@ -25,6 +30,8 @@ class MainActivity : ComponentActivity() {
 
     private var hasPermission by mutableStateOf(false)
     private var now by mutableLongStateOf(System.currentTimeMillis())
+    private var destination by mutableStateOf<Destination>(Destination.Month(LocalDate.now()))
+    private var destinationKey by mutableIntStateOf(0)
 
     private val askCalendar = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hasPermission = canRead()
@@ -33,6 +40,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        open(intent)
         setContent {
             NewtTheme {
                 NewtLookTheme(rememberFamilyLook()) {
@@ -46,10 +54,23 @@ class MainActivity : ComponentActivity() {
                         now = now,
                         colorMode = colorPrefs.mode,
                         overrides = colorPrefs.overrides(),
+                        destination = destination,
+                        destinationKey = destinationKey,
                     )
                 }
             }
         }
+    }
+
+    /** A link from another app (newt-home's event or "today") while the app is already open. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        open(intent)
+    }
+
+    private fun open(intent: Intent?) {
+        destination = route(intent, ZoneId.systemDefault())
+        destinationKey++
     }
 
     override fun onResume() {

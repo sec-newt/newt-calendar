@@ -1,28 +1,37 @@
 package io.github.secnewt.calendar.ui
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import io.github.secnewt.calendar.colors.ColorMode
 import io.github.secnewt.calendar.colors.resolveColors
 import io.github.secnewt.calendar.data.CalendarStore
+import io.github.secnewt.calendar.data.EventDraft
 import io.github.secnewt.calendar.data.Occurrence
+import io.github.secnewt.calendar.nav.Destination
+import io.github.secnewt.ui.newtContainerColor
 import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * The whole app under the theme: the permission ask, or the frame with its views.
- * MainActivity passes the real store and clock; tests pass a fake store and a fixed time.
+ * The whole app under the theme: the permission ask, or the frame with its views and event
+ * details on top. MainActivity passes the real store, clock and incoming link ([destination],
+ * re-applied whenever [destinationKey] changes); tests pass a fake store and a fixed time.
  */
 @Composable
 fun CalendarApp(
@@ -34,26 +43,64 @@ fun CalendarApp(
     colorMode: ColorMode = ColorMode.THEME_MATCHED,
     overrides: Map<Long, Int> = emptyMap(),
     zone: ZoneId = ZoneId.systemDefault(),
-    onOpenEvent: (Occurrence) -> Unit = {},
+    destination: Destination = Destination.Month(today),
+    destinationKey: Int = 0,
     onNewEvent: (LocalDate) -> Unit = {},
+    onEdit: (EventDraft, Long?) -> Unit = { _, _ -> },
 ) {
     if (!hasPermission) {
         PermissionScreen(onAskPermission)
         return
     }
     var tab by rememberSaveable { mutableStateOf(Tab.MONTH) }
+    var focus by rememberSaveable { mutableStateOf(today) }
+    var monthVersion by rememberSaveable { mutableIntStateOf(0) }
+    var openId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var openBegin by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(destinationKey) {
+        when (destination) {
+            is Destination.Month -> {
+                tab = Tab.MONTH
+                focus = destination.date
+                monthVersion++
+                openId = null
+            }
+            is Destination.Event -> {
+                openId = destination.id
+                openBegin = destination.begin
+            }
+        }
+    }
+
     val palette = themePalette()
     val calendars = remember(store) { store.calendars() }
     val colors = remember(calendars, colorMode, palette, overrides) {
         resolveColors(calendars.associate { it.id to it.color }, colorMode, palette, overrides)
     }
+
+    val shownId = openId
+    if (shownId != null) {
+        BackHandler { openId = null }
+        Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
+            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+                EventDetailsScreen(store, colors, shownId, openBegin, today, onBack = { openId = null }, onEdit = onEdit, zone = zone)
+            }
+        }
+        return
+    }
+
+    val open = { o: Occurrence ->
+        openId = o.eventId
+        openBegin = o.begin
+    }
     AppFrame(tab, { tab = it }) {
         when (tab) {
-            Tab.MONTH -> MonthScreen(store, colors, today, now, onOpenEvent, onNewEvent, zone)
-            // Agenda and Day arrive in the next step of the plan.
-            else -> Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                Text("${tab.label} view is coming in the next update.", style = MaterialTheme.typography.titleMedium)
+            Tab.MONTH -> key(monthVersion) {
+                MonthScreen(store, colors, today, now, open, onNewEvent, zone, initialSelected = focus, onSelectDay = { focus = it })
             }
+            Tab.AGENDA -> AgendaScreen(store, colors, today, open, zone)
+            Tab.DAY -> DayScreen(store, colors, focus, today, { focus = it }, open, onNewEvent, zone)
         }
     }
 }

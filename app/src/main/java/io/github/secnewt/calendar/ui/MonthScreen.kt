@@ -88,6 +88,7 @@ fun MonthScreen(
     onNewEvent: (LocalDate) -> Unit,
     zone: ZoneId = ZoneId.systemDefault(),
     initialSelected: LocalDate = today,
+    onSelectDay: (LocalDate) -> Unit = {},
 ) {
     var month by rememberSaveable { mutableStateOf(YearMonth.from(initialSelected)) }
     var selected by rememberSaveable { mutableStateOf(initialSelected) }
@@ -116,9 +117,14 @@ fun MonthScreen(
     }
     val grid = remember(gridOcc, month, today) { monthGrid(month, today, gridOcc, zone) }
 
+    fun select(d: LocalDate) {
+        selected = d
+        onSelectDay(d)
+    }
+
     fun goTo(m: YearMonth) {
         month = m
-        selected = if (YearMonth.from(today) == m) today else m.atDay(1)
+        select(if (YearMonth.from(today) == m) today else m.atDay(1))
     }
 
     Column(
@@ -134,7 +140,7 @@ fun MonthScreen(
             grid = grid,
             selected = selected,
             colors = colors,
-            onSelect = { selected = it },
+            onSelect = { select(it) },
             onSwipe = { forward -> goTo(if (forward) month.plusMonths(1) else month.minusMonths(1)) },
         )
         DayPanel(
@@ -429,14 +435,15 @@ internal fun EventRow(o: Occurrence, date: LocalDate, calendar: CalendarInfo?, c
         .heightIn(min = 56.dp)
         .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(8.dp))
         .clickable(onClickLabel = "Open event", onClick = onClick)
-        .semantics(mergeDescendants = true) {}
+        // The date first, so a weekly event's rows in the Agenda never read out the same.
+        .semantics(mergeDescendants = true) { contentDescription = Words.longDate(date) }
         .padding(horizontal = 10.dp, vertical = 8.dp)
     if (largeText()) {
         // Big text: time and calendar on one line, the title on its own line below.
         Column(rowModifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 timeText(Modifier.weight(1f))
-                CalendarTag(calendarName, color)
+                CalendarTag(calendarName, color, Modifier.semantics { contentDescription = "$calendarName calendar" })
             }
             Text(o.title, style = MaterialTheme.typography.titleMedium)
         }
@@ -444,7 +451,7 @@ internal fun EventRow(o: Occurrence, date: LocalDate, calendar: CalendarInfo?, c
         Row(rowModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             timeText(Modifier.widthIn(min = 60.dp))
             Text(o.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            CalendarTag(calendarName, color)
+            CalendarTag(calendarName, color, Modifier.semantics { contentDescription = "$calendarName calendar" })
         }
     }
 }
