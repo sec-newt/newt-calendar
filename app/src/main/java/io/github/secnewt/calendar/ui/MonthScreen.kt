@@ -89,6 +89,7 @@ fun MonthScreen(
     zone: ZoneId = ZoneId.systemDefault(),
     initialSelected: LocalDate = today,
     onSelectDay: (LocalDate) -> Unit = {},
+    onSettings: (() -> Unit)? = null,
 ) {
     var month by rememberSaveable { mutableStateOf(YearMonth.from(initialSelected)) }
     var selected by rememberSaveable { mutableStateOf(initialSelected) }
@@ -152,6 +153,7 @@ fun MonthScreen(
             onOpenEvent = onOpenEvent,
             onNewEvent = { onNewEvent(selected) },
         )
+        if (onSettings != null) NewtButton("Settings", onSettings, Modifier.fillMaxWidth())
     }
 }
 

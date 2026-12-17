@@ -45,6 +45,8 @@ fun CalendarApp(
     zone: ZoneId = ZoneId.systemDefault(),
     destination: Destination = Destination.Month(today),
     destinationKey: Int = 0,
+    onColorMode: (ColorMode) -> Unit = {},
+    onOverride: (Long, Int?) -> Unit = { _, _ -> },
 ) {
     if (!hasPermission) {
         PermissionScreen(onAskPermission)
@@ -60,6 +62,7 @@ fun CalendarApp(
     var editId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editBegin by rememberSaveable { mutableStateOf<Long?>(null) }
     var editDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var settings by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(destinationKey) {
         when (destination) {
@@ -68,8 +71,10 @@ fun CalendarApp(
                 focus = destination.date
                 monthVersion++
                 openId = null
+                settings = false
             }
             is Destination.Event -> {
+                settings = false
                 openId = destination.id
                 openBegin = destination.begin
             }
@@ -105,6 +110,16 @@ fun CalendarApp(
         return
     }
 
+    if (settings) {
+        BackHandler { settings = false }
+        Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
+            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+                SettingsScreen(calendars, colorMode, overrides, onColorMode, onOverride, onBack = { settings = false })
+            }
+        }
+        return
+    }
+
     val shownId = openId
     if (shownId != null) {
         BackHandler { openId = null }
@@ -123,7 +138,7 @@ fun CalendarApp(
     AppFrame(tab, { tab = it }) {
         when (tab) {
             Tab.MONTH -> key(monthVersion) {
-                MonthScreen(store, colors, today, now, open, onNewEvent, zone, initialSelected = focus, onSelectDay = { focus = it })
+                MonthScreen(store, colors, today, now, open, onNewEvent, zone, initialSelected = focus, onSelectDay = { focus = it }, onSettings = { settings = true })
             }
             Tab.AGENDA -> AgendaScreen(store, colors, today, open, zone)
             Tab.DAY -> DayScreen(store, colors, focus, today, { focus = it }, open, onNewEvent, zone)

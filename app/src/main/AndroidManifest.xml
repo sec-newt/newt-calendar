@@ -5,6 +5,7 @@
          with a comment saying why; the build fails otherwise. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"
@@ -40,6 +41,16 @@
                 <data android:scheme="content" android:host="com.android.calendar" android:pathPrefix="/time" />
             </intent-filter>
         </activity>
+
+        <!-- Android's calendar sends this to every calendar app when a reminder is due. -->
+        <receiver
+            android:name=".reminders.ReminderReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.EVENT_REMINDER" />
+                <data android:scheme="content" android:host="com.android.calendar" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

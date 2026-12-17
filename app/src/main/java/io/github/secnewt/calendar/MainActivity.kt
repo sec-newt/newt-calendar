@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.secnewt.calendar.colors.ColorMode
 import io.github.secnewt.calendar.colors.ColorPrefs
 import io.github.secnewt.calendar.data.ProviderCalendarStore
 import io.github.secnewt.calendar.nav.Destination
@@ -32,6 +33,8 @@ class MainActivity : ComponentActivity() {
     private var now by mutableLongStateOf(System.currentTimeMillis())
     private var destination by mutableStateOf<Destination>(Destination.Month(LocalDate.now()))
     private var destinationKey by mutableIntStateOf(0)
+    private var colorMode by mutableStateOf(ColorMode.THEME_MATCHED)
+    private var overrides by mutableStateOf<Map<Long, Int>>(emptyMap())
 
     private val askCalendar = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hasPermission = canRead()
@@ -41,6 +44,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         open(intent)
+        colorMode = colorPrefs.mode
+        overrides = colorPrefs.overrides()
         setContent {
             NewtTheme {
                 NewtLookTheme(rememberFamilyLook()) {
@@ -48,14 +53,23 @@ class MainActivity : ComponentActivity() {
                         store = store,
                         hasPermission = hasPermission,
                         onAskPermission = {
-                            askCalendar.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+                            askCalendar.launch(
+                                arrayOf(
+                                    Manifest.permission.READ_CALENDAR,
+                                    Manifest.permission.WRITE_CALENDAR,
+                                    // Asked at the same time, so reminders work without a second prompt later.
+                                    Manifest.permission.POST_NOTIFICATIONS,
+                                ),
+                            )
                         },
                         today = LocalDate.now(),
                         now = now,
-                        colorMode = colorPrefs.mode,
-                        overrides = colorPrefs.overrides(),
+                        colorMode = colorMode,
+                        overrides = overrides,
                         destination = destination,
                         destinationKey = destinationKey,
+                        onColorMode = { colorPrefs.mode = it; colorMode = it },
+                        onOverride = { id, color -> colorPrefs.setOverride(id, color); overrides = colorPrefs.overrides() },
                     )
                 }
             }
