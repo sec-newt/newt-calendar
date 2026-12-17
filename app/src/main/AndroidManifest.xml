@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No permissions, and no internet access. Before adding one, add it to
-         config/allowed-permissions.txt with a comment saying why; the build fails otherwise. -->
+    <!-- No internet access. Every permission here is also in config/allowed-permissions.txt
+         with a comment saying why; the build fails otherwise. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <application
         android:allowBackup="false"
