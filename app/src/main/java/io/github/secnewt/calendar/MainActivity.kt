@@ -1,10 +1,10 @@
-package io.github.secnewt.template
+package io.github.secnewt.calendar
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import io.github.secnewt.template.ui.WelcomeScreen
+import io.github.secnewt.calendar.ui.WelcomeScreen
 import io.github.secnewt.ui.NewtTheme
 
 class MainActivity : ComponentActivity() {

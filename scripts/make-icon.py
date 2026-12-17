@@ -109,6 +109,12 @@ SYMBOLS = {
         Path_("M73,73 L77,73 L77,75 L73,75 Z")])]),
     "draw": ("#FF9E64", "a pencil", [Group(-74, -76, children=[Path_(
         "M85.5,69.5 L80.5,64.5 L64.5,80.5 L69.5,85.5 Z M64.5,80.5 L69.5,85.5 L62,88 Z")])]),
+    "calendar": ("#7AA2F7", "a calendar page", [
+        Path_("M-12,-9 L12,-9 L12,12 L-12,12 Z "
+              "M-9,-2 L-5,-2 L-5,2 L-9,2 Z M-2,-2 L2,-2 L2,2 L-2,2 Z M5,-2 L9,-2 L9,2 L5,2 Z "
+              "M-9,5 L-5,5 L-5,9 L-9,9 Z M-2,5 L2,5 L2,9 L-2,9 Z M5,5 L9,5 L9,9 L5,9 Z",
+              even_odd=True),
+        Path_("M-6,-13.5 L-6,-7 M6,-13.5 L6,-7", stroke_width=3)]),
     # A new app before it picks a symbol: the newt itself, solid.
     "newt": ("#A9B1D6", "the newt", [Group(scale=1 / 2.2, children=[
         Group(-50, -52, children=newt())])]),

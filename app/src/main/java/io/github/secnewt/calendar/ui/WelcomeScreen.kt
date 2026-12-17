@@ -1,4 +1,4 @@
-package io.github.secnewt.template.ui
+package io.github.secnewt.calendar.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.secnewt.template.R
+import io.github.secnewt.calendar.R
 import io.github.secnewt.ui.NewtPrimaryButton
 import io.github.secnewt.ui.NewtValueRow
 import io.github.secnewt.ui.NewtSwitchRow
