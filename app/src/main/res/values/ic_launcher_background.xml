@@ -1,0 +1,4 @@
+<resources>
+    <!-- This app's own color in the Newt family, behind its symbol. -->
+    <color name="ic_launcher_background">#A9B1D6</color>
+</resources>
