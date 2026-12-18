@@ -48,7 +48,7 @@ private val ColorMode.label get() = when (this) {
 }
 
 /**
- * Calendar colors: match the theme or keep each calendar's own color, and a pick per calendar
+ * Which view the app opens on, and calendar colors: match the theme or keep each calendar's own color, and a pick per calendar
  * (the theme's colors plus the calendar's original). Picks stay on this phone only.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -60,6 +60,8 @@ fun SettingsScreen(
     onMode: (ColorMode) -> Unit,
     onOverride: (Long, Int?) -> Unit,
     onBack: () -> Unit,
+    startTab: Tab = Tab.MONTH,
+    onStartTab: (Tab) -> Unit = {},
 ) {
     val palette = themePalette()
     val resolved = resolveColors(calendars.associate { it.id to it.color }, mode, palette, overrides)
@@ -69,6 +71,13 @@ fun SettingsScreen(
     ) {
         NewtButton("‹ Back", onBack, Modifier.semantics { contentDescription = "Back" })
         Text("Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+
+        FieldLabel("Opens on")
+        NewtChoice(
+            Tab.entries, startTab, { it.label }, onStartTab,
+            Modifier.fillMaxWidth(),
+            explanation = "The view the app shows when you open it.",
+        )
 
         FieldLabel("Calendar colors")
         NewtChoice(

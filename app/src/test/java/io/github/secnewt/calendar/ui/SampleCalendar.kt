@@ -56,6 +56,8 @@ object SampleCalendar {
         add(allDay(PERSONAL, "Christmas", "2026-12-25"))
         add(timed(CHURCH, "5th Wed fellowship", "2026-12-30T18:30", 120, "FREQ=MONTHLY;BYDAY=5WE"))
         add(timed(PERSONAL, "Board games", "2026-12-28T19:00", 120, "FREQ=MONTHLY;BYDAY=MO,TU;BYSETPOS=-1"))
+        // Three days, Saturday to Monday: a band that crosses the week break.
+        add(Occurrence(id++, HOUSEHOLD, "Family visit", utc("2027-01-02"), utc("2027-01-05"), true, "", null))
     }
 
     fun id(title: String): Long = occurrences.first { it.title == title }.eventId

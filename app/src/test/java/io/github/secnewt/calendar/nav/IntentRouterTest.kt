@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class IntentRouterTest {
     private val chicago = ZoneId.of("America/Chicago")
-    private val today get() = Destination.Month(LocalDate.now(chicago))
+    private val today = Destination.Start
 
     @Test fun eventUriRoutesToEvent() {
         // Exactly what newt-home sends.

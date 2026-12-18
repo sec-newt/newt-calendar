@@ -1,6 +1,11 @@
 package io.github.secnewt.calendar.ui
 
 import androidx.compose.ui.Alignment
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.layout.Spacer
@@ -35,7 +40,7 @@ import io.github.secnewt.ui.NewtButton
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** One day's events as a list, with buttons for the day before and after. */
+/** One day's events as a list. ‹ › or a sideways swipe go to the day before and after. */
 @Composable
 fun DayScreen(
     store: CalendarStore,
@@ -45,6 +50,7 @@ fun DayScreen(
     onDateChange: (LocalDate) -> Unit,
     onOpenEvent: (Occurrence) -> Unit,
     zone: ZoneId = ZoneId.systemDefault(),
+    menu: @Composable () -> Unit = {},
 ) {
     var changes by remember { mutableIntStateOf(0) }
     DisposableEffect(store) {
@@ -52,17 +58,12 @@ fun DayScreen(
         onDispose { watch.close() }
     }
     val calendars = remember(store, changes) { store.calendars().associateBy { it.id } }
-    val events = remember(date, changes) {
-        val from = date.atStartOfDay(zone).toInstant().toEpochMilli()
-        val to = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        // A day either side catches all-day events, which sit at midnight UTC.
-        eventsOn(date, store.occurrences(from - DAY_MILLIS, to + DAY_MILLIS), zone)
-    }
     val before = date.minusDays(1)
     val after = date.plusDays(1)
 
+    val turn = { forward: Boolean -> onDateChange(if (forward) after else before) }
     Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(8.dp),
+        Modifier.verticalScroll(rememberScrollState()).swipeToTurn(turn).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val title = when (date) {
@@ -70,21 +71,43 @@ fun DayScreen(
             today.plusDays(1) -> "Tomorrow · ${Words.longDate(date)}"
             else -> Words.longDate(date)
         }
-        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            menu()
+            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Day before, ${Words.longDate(before)}", { onDateChange(before) })
-            RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Day after, ${Words.longDate(after)}", { onDateChange(after) })
+            RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Day before, ${Words.longDate(before)}", { turn(false) })
+            RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Day after, ${Words.longDate(after)}", { turn(true) })
             if (date != today) {
                 NewtButton("Today", { onDateChange(today) })
             }
         }
-        if (events.isEmpty()) {
-            Text("✓ Free all day", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
-        } else {
-            Text(Words.events(events.size).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
-        }
-        for (o in events) {
-            EventRow(o, date, calendars[o.calendarId], colors[o.calendarId] ?: FALLBACK_COLOR, zone) { onOpenEvent(o) }
+        // The day's events slide sideways when the day changes, like turning a page.
+        AnimatedContent(
+            targetState = date,
+            transitionSpec = {
+                val forward = targetState > initialState
+                (slideInHorizontally { if (forward) it else -it } togetherWith slideOutHorizontally { if (forward) -it else it })
+                    .using(SizeTransform(clip = true))
+            },
+            label = "day",
+        ) { shown ->
+            val events = remember(shown, changes) {
+                val from = shown.atStartOfDay(zone).toInstant().toEpochMilli()
+                val to = shown.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+                // A day either side catches all-day events, which sit at midnight UTC.
+                eventsOn(shown, store.occurrences(from - DAY_MILLIS, to + DAY_MILLIS), zone)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (events.isEmpty()) {
+                    Text("✓ Free all day", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
+                } else {
+                    Text(Words.events(events.size).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
+                }
+                for (o in events) {
+                    EventRow(o, shown, calendars[o.calendarId], colors[o.calendarId] ?: FALLBACK_COLOR, zone) { onOpenEvent(o) }
+                }
+            }
         }
         Spacer(Modifier.height(FAB_CLEARANCE))
     }

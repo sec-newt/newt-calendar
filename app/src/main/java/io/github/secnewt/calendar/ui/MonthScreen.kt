@@ -1,6 +1,11 @@
 package io.github.secnewt.calendar.ui
 
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import io.github.secnewt.ui.newtGradient
 import io.github.secnewt.ui.onNewtGradient
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -40,7 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -57,7 +66,9 @@ import androidx.compose.ui.unit.sp
 import io.github.secnewt.calendar.data.CalendarInfo
 import io.github.secnewt.calendar.data.CalendarStore
 import io.github.secnewt.calendar.data.Occurrence
+import io.github.secnewt.calendar.month.BandPiece
 import io.github.secnewt.calendar.month.GridDay
+import io.github.secnewt.calendar.month.busyLevel
 import io.github.secnewt.calendar.month.daysCovered
 import io.github.secnewt.calendar.month.eventsOn
 import io.github.secnewt.calendar.month.monthGrid
@@ -70,7 +81,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import kotlin.math.abs
 
 /** The day number's size as it shows on screen, in sp, after the cap (for tests). */
 val DayNumberSize = SemanticsPropertyKey<Float>("DayNumberSize")
@@ -81,10 +91,12 @@ private var SemanticsPropertyReceiver.dayNumberSize by DayNumberSize
 private const val DAY_NUMBER_SP = 21f
 private const val DAY_NUMBER_MAX_GROWTH = 1.3f
 private const val NEXT_UP_DAYS = 90L
+private val CELL_GAP = 3.dp
 
 /**
- * The opening screen: Next Up, the month grid with one dot per event, and the chosen day's
- * events below it. [colors] maps calendar id to the color to show.
+ * The month: its title row (☰, name, ‹ ›), Next Up, the grid, and the chosen day's events
+ * below it. Busy days sit on a tile, with a bar per timed event and a band for all-day and
+ * multi-day events. Swipe the title or the grid sideways to turn the month. [colors] maps calendar id to the color to show.
  */
 @Composable
 fun MonthScreen(
@@ -96,6 +108,7 @@ fun MonthScreen(
     zone: ZoneId = ZoneId.systemDefault(),
     initialSelected: LocalDate = today,
     onSelectDay: (LocalDate) -> Unit = {},
+    menu: @Composable () -> Unit = {},
 ) {
     var month by rememberSaveable { mutableStateOf(YearMonth.from(initialSelected)) }
     var selected by rememberSaveable { mutableStateOf(initialSelected) }
@@ -140,16 +153,29 @@ fun MonthScreen(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // The month sliding away keeps its own dots while it goes.
+        val shownGrids = remember { mutableMapOf<YearMonth, List<GridDay>>() }
+        shownGrids[month] = grid
+        val turn = { forward: Boolean -> goTo(if (forward) month.plusMonths(1) else month.minusMonths(1)) }
+        MonthHeader(month, menu, onPrevious = { turn(false) }, onNext = { turn(true) }, Modifier.swipeToTurn(turn))
         NextUpCard(nextUp(now, upcoming), today, now, zone)
-        MonthHeader(month, onPrevious = { goTo(month.minusMonths(1)) }, onNext = { goTo(month.plusMonths(1)) })
-        WeekdayRow()
-        MonthGrid(
-            grid = grid,
-            selected = selected,
-            colors = colors,
-            onSelect = { select(it) },
-            onSwipe = { forward -> goTo(if (forward) month.plusMonths(1) else month.minusMonths(1)) },
-        )
+        // The weekdays and the grid slide sideways together when the month changes.
+        AnimatedContent(
+            targetState = month,
+            modifier = Modifier.swipeToTurn(turn),
+            transitionSpec = {
+                val forward = targetState > initialState
+                (slideInHorizontally { if (forward) it else -it } togetherWith slideOutHorizontally { if (forward) -it else it })
+                    .using(SizeTransform(clip = true))
+            },
+            label = "month",
+        ) { shown ->
+            val shownGrid = shownGrids[shown] ?: grid
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WeekdayRow()
+                MonthGrid(grid = shownGrid, selected = selected, colors = colors, onSelect = { select(it) })
+            }
+        }
         DayPanel(
             date = selected,
             events = eventsOn(selected, gridOcc, zone),
@@ -220,13 +246,14 @@ internal fun whenShort(begin: Long, today: LocalDate, zone: ZoneId): String {
 }
 
 @Composable
-private fun MonthHeader(month: YearMonth, onPrevious: () -> Unit, onNext: () -> Unit) {
+private fun MonthHeader(month: YearMonth, menu: @Composable () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, modifier: Modifier) {
     val previous = month.minusMonths(1).atDay(1)
     val next = month.plusMonths(1).atDay(1)
     val big = largeText()
     // Big text: "Dec 2026", so the title and both arrows still share one line.
     val name = if (big) Words.shortMonth(month.atDay(1)) else Words.month(month.atDay(1))
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        menu()
         Text(
             "$name ${month.year}",
             Modifier
@@ -275,9 +302,7 @@ private fun MonthGrid(
     selected: LocalDate,
     colors: Map<Long, Int>,
     onSelect: (LocalDate) -> Unit,
-    onSwipe: (forward: Boolean) -> Unit,
 ) {
-    val swipeDistance = with(LocalDensity.current) { 80.dp.toPx() }
     val fontScale = LocalDensity.current.fontScale
     // What the number should measure on screen, then turned back into sp for this font scale.
     val shownSp = DAY_NUMBER_SP * fontScale.coerceAtMost(DAY_NUMBER_MAX_GROWTH)
@@ -285,21 +310,13 @@ private fun MonthGrid(
     Column(
         Modifier
             .fillMaxWidth()
-            .testTag("month-grid")
-            .pointerInput(Unit) {
-                var dragged = 0f
-                detectHorizontalDragGestures(
-                    onDragStart = { dragged = 0f },
-                    onDragEnd = { if (abs(dragged) > swipeDistance) onSwipe(dragged < 0) },
-                    onHorizontalDrag = { _, amount -> dragged += amount },
-                )
-            },
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+            .testTag("month-grid"),
+        verticalArrangement = Arrangement.spacedBy(CELL_GAP),
     ) {
         for (week in grid.chunked(7)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                for (day in week) {
-                    DayCell(day, day.date == selected, colors, numberSize, shownSp, Modifier.weight(1f)) { onSelect(day.date) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CELL_GAP)) {
+                for ((column, day) in week.withIndex()) {
+                    DayCell(day, day.date == selected, colors, numberSize, shownSp, column, Modifier.weight(1f)) { onSelect(day.date) }
                 }
             }
         }
@@ -313,6 +330,7 @@ private fun DayCell(
     colors: Map<Long, Int>,
     numberSize: androidx.compose.ui.unit.TextUnit,
     shownSp: Float,
+    column: Int,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -322,24 +340,27 @@ private fun DayCell(
         day.inMonth -> scheme.onSurface
         else -> scheme.onSurfaceVariant
     }
-    val count = day.dots.size + if (day.more) 1 else 0
     val description = buildString {
         append(Words.longDate(day.date))
         if (day.isToday) append(", today")
         append(", ")
-        append(if (day.more) "more than ${day.dots.size} events" else Words.events(count))
+        append(Words.events(day.count))
     }
-    // Today is a filled circle; the picked day gets a ring. No box around the other days.
+    // Busy days sit on a tile, brighter the busier; free days have none.
+    val level = busyLevel(day.count)
+    val tile = if (level == 0) Color.Transparent else lerp(scheme.background, scheme.primary, TILE_STRENGTH[level - 1])
+    // Today is a filled circle; the picked day gets a ring.
     val circle = (shownSp * 1.65f).dp
     val gap = 4.dp
     Column(
         modifier
             .heightIn(min = 50.dp)
+            .background(tile, RoundedCornerShape(10.dp))
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
             .clearAndSetSemantics { contentDescription = description }
-            .padding(top = 2.dp, bottom = 4.dp),
+            .padding(top = 2.dp, bottom = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Box(
             Modifier
@@ -360,27 +381,60 @@ private fun DayCell(
                 softWrap = false,
             )
         }
-        Dots(day, colors, scheme.background, scheme.onSurface, numberSize)
+        for (piece in day.bands) Band(piece, colors, column)
+        if (day.bars.isNotEmpty()) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                for (cal in day.bars) {
+                    Box(Modifier.width(BAR_WIDTH).height(BAR_HEIGHT).background(Color(colors[cal] ?: FALLBACK_DOT), RoundedCornerShape(50)))
+                }
+            }
+        }
     }
 }
 
-/** Up to 4 dots, 2 by 2, and a "+" when there are more. */
+/** Tile strength for 1 event, 2–3, and 4 or more: how much primary is mixed into the background. */
+private val TILE_STRENGTH = listOf(0.18f, 0.32f, 0.48f)
+private val BAR_WIDTH = 26.dp
+private val BAR_HEIGHT = 5.dp
+private val BAND_HEIGHT = 9.dp
+
+/**
+ * One day's piece of an all-day or multi-day band, full cell width. Where the event carries
+ * on to the next or previous day, the band reaches across the gap between cells (but not off
+ * the grid's edge) and stays square, so the days read as one bar.
+ */
 @Composable
-private fun Dots(day: GridDay, colors: Map<Long, Int>, on: Color, textColor: Color, plusSize: androidx.compose.ui.unit.TextUnit) {
-    if (day.dots.isEmpty()) {
-        Spacer(Modifier.height(12.dp))
+private fun Band(piece: BandPiece?, colors: Map<Long, Int>, column: Int) {
+    if (piece == null) {
+        Spacer(Modifier.fillMaxWidth().height(BAND_HEIGHT))
         return
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        for (pair in day.dots.chunked(2)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                for (cal in pair) CalendarDot(colors[cal] ?: FALLBACK_DOT, on)
-            }
-        }
-        if (day.more) {
-            Text("+", fontSize = plusSize * 0.8f, lineHeight = plusSize * 0.8f, fontWeight = FontWeight.Black, color = textColor)
-        }
-    }
+    val color = Color(colors[piece.calendarId] ?: FALLBACK_DOT)
+    val reachLeft = !piece.startsHere && column > 0
+    val reachRight = !piece.endsHere && column < 6
+    Spacer(
+        Modifier
+            .fillMaxWidth()
+            .height(BAND_HEIGHT)
+            .drawBehind {
+                val reach = CELL_GAP.toPx()
+                val r = CornerRadius(size.height / 2)
+                val left = if (reachLeft) -reach else 4.dp.toPx()
+                val right = if (reachRight) size.width + reach else size.width - 4.dp.toPx()
+                val path = Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            left = left, top = 0f, right = right, bottom = size.height,
+                            topLeftCornerRadius = if (piece.startsHere) r else CornerRadius.Zero,
+                            bottomLeftCornerRadius = if (piece.startsHere) r else CornerRadius.Zero,
+                            topRightCornerRadius = if (piece.endsHere) r else CornerRadius.Zero,
+                            bottomRightCornerRadius = if (piece.endsHere) r else CornerRadius.Zero,
+                        ),
+                    )
+                }
+                drawPath(path, color)
+            },
+    )
 }
 
 private const val FALLBACK_DOT = 0xFF85ABF8.toInt()

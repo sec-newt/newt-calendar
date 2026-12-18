@@ -20,6 +20,9 @@ import io.github.secnewt.calendar.data.CalendarInfo
 import io.github.secnewt.calendar.data.FakeCalendarStore
 import io.github.secnewt.calendar.data.Occurrence
 import io.github.secnewt.test.newtScreenshot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import io.github.secnewt.ui.NewtTheme
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -111,6 +114,57 @@ class MonthScreenTest {
         composeRule.onNodeWithText("January 2027").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Previous month, December").performClick()
         composeRule.onNodeWithText("December 2026").assertIsDisplayed()
+    }
+
+    @Test fun swipingTheGridTurnsTheMonth() {
+        show { Month() }
+        composeRule.onNodeWithTag("month-grid").performTouchInput { swipeLeft() }
+        composeRule.onNodeWithText("January 2027").assertIsDisplayed()
+        composeRule.onNodeWithText("January 2027").performTouchInput { swipeRight() }
+        composeRule.onNodeWithText("December 2026").assertIsDisplayed()
+    }
+
+    @Test fun multiDayEventReadsOnEachDay() {
+        show { Month(selected = LocalDate.parse("2027-01-04")) }
+        composeRule.onNodeWithContentDescription("Saturday 2 January, 1 event").assertExists()
+        composeRule.onNodeWithContentDescription("Sunday 3 January, 1 event").assertExists()
+        composeRule.onNodeWithContentDescription("Monday 4 January, 1 event").assertExists()
+        composeRule.onNodeWithContentDescription("Tuesday 5 January, no events").assertExists()
+    }
+
+    @Test fun menuSwitchesViews() {
+        show {
+            CalendarApp(SampleCalendar.store(), hasPermission = true, onAskPermission = {}, today = SampleCalendar.today, now = SampleCalendar.now, zone = SampleCalendar.zone)
+        }
+        composeRule.onNodeWithContentDescription("Menu, Month view").performClick()
+        composeRule.onNodeWithText("Agenda").performClick()
+        composeRule.onNodeWithContentDescription("Menu, Agenda view").assertExists()
+        composeRule.onNodeWithText("Today · Thu 17 Dec").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Menu, Agenda view").performClick()
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Opens on").assertIsDisplayed()
+    }
+
+    @Test fun opensOnTheChosenView() {
+        show {
+            CalendarApp(
+                SampleCalendar.store(), hasPermission = true, onAskPermission = {}, today = SampleCalendar.today, now = SampleCalendar.now,
+                zone = SampleCalendar.zone, startTab = Tab.DAY, destinationKey = 1,
+            )
+        }
+        composeRule.onNodeWithContentDescription("Menu, Day view").assertExists()
+        composeRule.onNodeWithText("Today · Thursday 17 December").assertIsDisplayed()
+    }
+
+    @Test fun aLinkStillOpensTheMonth() {
+        show {
+            CalendarApp(
+                SampleCalendar.store(), hasPermission = true, onAskPermission = {}, today = SampleCalendar.today, now = SampleCalendar.now,
+                zone = SampleCalendar.zone, startTab = Tab.AGENDA,
+                destination = io.github.secnewt.calendar.nav.Destination.Month(LocalDate.parse("2026-12-24")), destinationKey = 1,
+            )
+        }
+        composeRule.onNodeWithContentDescription("Menu, Month view").assertExists()
     }
 
     @Test fun storeChangeReloads() {

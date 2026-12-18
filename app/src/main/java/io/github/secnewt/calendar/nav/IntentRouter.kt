@@ -8,6 +8,8 @@ import java.time.ZoneId
 
 /** Where the app should open. */
 sealed interface Destination {
+    /** No link: the app's own start, on the view picked in Settings ("Opens on"). */
+    data object Start : Destination
     data class Month(val date: LocalDate) : Destination
     /** [begin] picks the occurrence of a repeating event, when the sender gave one. */
     data class Event(val id: Long, val begin: Long?) : Destination
@@ -17,10 +19,10 @@ sealed interface Destination {
  * Reads the links other apps send (newt-home among them, with no changes there):
  * - `content://com.android.calendar/events/<id>`, with EXTRA_EVENT_BEGIN_TIME → that event;
  * - `content://com.android.calendar/time/<millis>` → the month, on that day.
- * Anything else, or nothing, opens the month on today.
+ * Anything else, or nothing, is [Destination.Start].
  */
 fun route(intent: Intent?, zone: ZoneId): Destination {
-    val today = Destination.Month(LocalDate.now(zone))
+    val today = Destination.Start
     if (intent?.action != Intent.ACTION_VIEW) return today
     val uri = intent.data ?: return today
     if (uri.scheme != "content" || uri.authority != CalendarContract.AUTHORITY) return today

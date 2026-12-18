@@ -17,6 +17,8 @@ import io.github.secnewt.calendar.colors.ColorMode
 import io.github.secnewt.calendar.colors.ColorPrefs
 import io.github.secnewt.calendar.data.ProviderCalendarStore
 import io.github.secnewt.calendar.nav.Destination
+import io.github.secnewt.calendar.nav.StartPrefs
+import io.github.secnewt.calendar.ui.Tab
 import io.github.secnewt.calendar.nav.route
 import io.github.secnewt.calendar.ui.CalendarApp
 import io.github.secnewt.ui.NewtLookTheme
@@ -28,10 +30,12 @@ import java.time.ZoneId
 class MainActivity : ComponentActivity() {
     private val store by lazy { ProviderCalendarStore(this) }
     private val colorPrefs by lazy { ColorPrefs(this) }
+    private val startPrefs by lazy { StartPrefs(this) }
+    private var startTab by mutableStateOf(Tab.MONTH)
 
     private var hasPermission by mutableStateOf(false)
     private var now by mutableLongStateOf(System.currentTimeMillis())
-    private var destination by mutableStateOf<Destination>(Destination.Month(LocalDate.now()))
+    private var destination by mutableStateOf<Destination>(Destination.Start)
     private var destinationKey by mutableIntStateOf(0)
     private var colorMode by mutableStateOf(ColorMode.THEME_MATCHED)
     private var overrides by mutableStateOf<Map<Long, Int>>(emptyMap())
@@ -43,7 +47,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        open(intent)
+        // A fresh start reads the link; after a rotation the app keeps where it was.
+        if (savedInstanceState == null) open(intent) else destinationKey = savedInstanceState.getInt(KEY_DESTINATION)
+        startTab = startPrefs.startTab
         colorMode = colorPrefs.mode
         overrides = colorPrefs.overrides()
         setContent {
@@ -70,6 +76,8 @@ class MainActivity : ComponentActivity() {
                         destinationKey = destinationKey,
                         onColorMode = { colorPrefs.mode = it; colorMode = it },
                         onOverride = { id, color -> colorPrefs.setOverride(id, color); overrides = colorPrefs.overrides() },
+                        startTab = startTab,
+                        onStartTab = { startPrefs.startTab = it; startTab = it },
                     )
                 }
             }
@@ -87,6 +95,11 @@ class MainActivity : ComponentActivity() {
         destinationKey++
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_DESTINATION, destinationKey)
+    }
+
     override fun onResume() {
         super.onResume()
         // Coming back to the app: re-check access (it can be taken away in Settings) and the clock.
@@ -95,4 +108,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun canRead() = checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+
+    private companion object {
+        const val KEY_DESTINATION = "destination_key"
+    }
 }

@@ -32,16 +32,24 @@ reminder to every calendar app, so with both on, each one shows up twice.
 
 ## The views
 
-The three buttons at the top switch between them.
+Tap **☰** (top left) to switch views, jump back to today, or open
+**Settings**. The app opens on Month; to open on another view, pick it under
+**Opens on** in Settings.
 
-- **Month**: opens on today. The **Next up** card at the top shows your next
-  event and the one after it. Below that is the month grid, with a colored
-  dot under each day that has events. Tap a day to list its events under the
-  grid. Swipe the grid, or tap **‹ Nov** / **Jan ›**, to change months.
-  **Settings** is at the bottom.
-- **Agenda**: everything coming up, one day at a time, starting today. Tap
-  **Show more** at the bottom for the next two months.
-- **Day**: one day's events. **‹** and **›** step a day, **Today** jumps back.
+- **Month**: the month's name with **‹** and **›** beside it, then the
+  **Next up** card (your next event and the one after it), then the grid.
+  - Days with events sit on a shaded tile; the busier the day, the brighter
+    the tile (1 event, 2 to 3, 4 or more). Free days have no tile.
+  - A short bar under the date for each timed event, in its calendar's color.
+  - A thick band for all-day events. An event that runs several days is one
+    band joined across those days.
+  - Tap a day to list its events under the grid. Swipe the grid or the title
+    left or right, or tap **‹** / **›**, to change months.
+- **Agenda**: every day from today, each day's events under its date. Days
+  with nothing on are shown too, as a line like "Mon 21 Dec – Tue 22 Dec ·
+  2 days free". Tap **Show more** at the bottom for the next two months.
+- **Day**: one day's events. **‹** and **›**, or a swipe left or right, step a
+  day; **Today** jumps back.
 
 Tap any event to see all of it: when, which calendar, where, how it repeats,
 reminders and notes. Tap **Edit** to change it. Calendars that can't be
@@ -52,7 +60,8 @@ Every time is 24-hour (`19:00`). Weeks start on Sunday.
 
 ## Adding and changing events
 
-Tap **Add event** under a day. Fill in the title, pick a calendar, and set
+Tap the **+** at the bottom right; the new event starts on the day you're
+looking at. Fill in the title, pick a calendar, and set
 the start and end. Changing the start moves the end with it, so the event
 keeps its length. **Save** is at the top.
 
@@ -92,7 +101,7 @@ rule** only if you want to make a new one.
 Each calendar keeps its own color, and every event names its calendar, so
 color is never the only clue.
 
-In **Settings**:
+In **Settings** (**☰** → **Settings**):
 
 - **Match the theme** (the default) swaps each calendar's color for the
   nearest one in the theme you're using, Black ICE or Tokyo Night.

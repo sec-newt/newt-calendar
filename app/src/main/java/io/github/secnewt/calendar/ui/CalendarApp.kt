@@ -43,16 +43,18 @@ fun CalendarApp(
     colorMode: ColorMode = ColorMode.THEME_MATCHED,
     overrides: Map<Long, Int> = emptyMap(),
     zone: ZoneId = ZoneId.systemDefault(),
-    destination: Destination = Destination.Month(today),
+    destination: Destination = Destination.Start,
     destinationKey: Int = 0,
     onColorMode: (ColorMode) -> Unit = {},
     onOverride: (Long, Int?) -> Unit = { _, _ -> },
+    startTab: Tab = Tab.MONTH,
+    onStartTab: (Tab) -> Unit = {},
 ) {
     if (!hasPermission) {
         PermissionScreen(onAskPermission)
         return
     }
-    var tab by rememberSaveable { mutableStateOf(Tab.MONTH) }
+    var tab by rememberSaveable { mutableStateOf(startTab) }
     var focus by rememberSaveable { mutableStateOf(today) }
     var monthVersion by rememberSaveable { mutableIntStateOf(0) }
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -64,8 +66,19 @@ fun CalendarApp(
     var editDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
 
+    // Each link is applied once: turning the phone or coming back to the app keeps where you were.
+    var appliedKey by rememberSaveable { mutableIntStateOf(-1) }
     LaunchedEffect(destinationKey) {
+        if (destinationKey == appliedKey) return@LaunchedEffect
+        appliedKey = destinationKey
         when (destination) {
+            Destination.Start -> {
+                tab = startTab
+                focus = today
+                monthVersion++
+                openId = null
+                settings = false
+            }
             is Destination.Month -> {
                 tab = Tab.MONTH
                 focus = destination.date
@@ -114,7 +127,7 @@ fun CalendarApp(
         BackHandler { settings = false }
         Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                SettingsScreen(calendars, colorMode, overrides, onColorMode, onOverride, onBack = { settings = false })
+                SettingsScreen(calendars, colorMode, overrides, onColorMode, onOverride, onBack = { settings = false }, startTab = startTab, onStartTab = onStartTab)
             }
         }
         return
@@ -135,8 +148,14 @@ fun CalendarApp(
         openId = o.eventId
         openBegin = o.begin
     }
+    val menu = @Composable {
+        ViewMenu(
+            tab, { tab = it },
+            onToday = { focus = today; monthVersion++ },
+            onSettings = { settings = true },
+        )
+    }
     AppFrame(
-        tab, { tab = it }, onSettings = { settings = true },
         fab = {
             val day = if (tab == Tab.AGENDA) today else focus
             AddEventButton(day) { onNewEvent(day) }
@@ -144,10 +163,10 @@ fun CalendarApp(
     ) {
         when (tab) {
             Tab.MONTH -> key(monthVersion) {
-                MonthScreen(store, colors, today, now, open, zone, initialSelected = focus, onSelectDay = { focus = it })
+                MonthScreen(store, colors, today, now, open, zone, initialSelected = focus, onSelectDay = { focus = it }, menu = menu)
             }
-            Tab.AGENDA -> AgendaScreen(store, colors, today, open, zone)
-            Tab.DAY -> DayScreen(store, colors, focus, today, { focus = it }, open, zone)
+            Tab.AGENDA -> key(monthVersion) { AgendaScreen(store, colors, today, open, zone, menu = menu) }
+            Tab.DAY -> DayScreen(store, colors, focus, today, { focus = it }, open, zone, menu = menu)
         }
     }
 }
