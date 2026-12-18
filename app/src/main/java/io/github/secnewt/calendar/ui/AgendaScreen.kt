@@ -56,7 +56,7 @@ fun AgendaScreen(
     val lastDay = today.plusDays(days.toLong() - 1)
 
     LazyColumn(
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = FAB_CLEARANCE),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (groups.isEmpty()) {

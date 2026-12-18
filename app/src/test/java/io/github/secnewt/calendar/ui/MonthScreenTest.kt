@@ -45,7 +45,7 @@ class MonthScreenTest {
         )
         OnBackground {
             MonthScreen(
-                store, colors, SampleCalendar.today, SampleCalendar.now, {}, {},
+                store, colors, SampleCalendar.today, SampleCalendar.now, {},
                 zone = SampleCalendar.zone, initialSelected = selected,
             )
         }

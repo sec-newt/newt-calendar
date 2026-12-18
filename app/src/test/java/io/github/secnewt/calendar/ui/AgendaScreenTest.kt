@@ -49,7 +49,7 @@ class AgendaScreenTest {
 
     @Composable
     private fun Day(date: String = "2026-12-18") = OnBackground {
-        DayScreen(SampleCalendar.store(), sampleColors(), LocalDate.parse(date), SampleCalendar.today, {}, {}, {}, SampleCalendar.zone)
+        DayScreen(SampleCalendar.store(), sampleColors(), LocalDate.parse(date), SampleCalendar.today, {}, {}, SampleCalendar.zone)
     }
 
     @Test fun agendaDark() = composeRule.newtScreenshot("agenda-dark", dark = true) { Agenda() }
@@ -80,7 +80,7 @@ class AgendaScreenTest {
         composeRule.setContent {
             NewtTheme(darkTheme = true) {
                 OnBackground {
-                    DayScreen(SampleCalendar.store(), sampleColors(), LocalDate.parse("2026-12-18"), SampleCalendar.today, { asked = it }, {}, {}, SampleCalendar.zone)
+                    DayScreen(SampleCalendar.store(), sampleColors(), LocalDate.parse("2026-12-18"), SampleCalendar.today, { asked = it }, {}, SampleCalendar.zone)
                 }
             }
         }

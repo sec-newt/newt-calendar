@@ -1,5 +1,13 @@
 package io.github.secnewt.calendar.ui
 
+import androidx.compose.ui.draw.drawBehind
+import io.github.secnewt.ui.newtGradient
+import io.github.secnewt.ui.onNewtGradient
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -85,11 +93,9 @@ fun MonthScreen(
     today: LocalDate,
     now: Long,
     onOpenEvent: (Occurrence) -> Unit,
-    onNewEvent: (LocalDate) -> Unit,
     zone: ZoneId = ZoneId.systemDefault(),
     initialSelected: LocalDate = today,
     onSelectDay: (LocalDate) -> Unit = {},
-    onSettings: (() -> Unit)? = null,
 ) {
     var month by rememberSaveable { mutableStateOf(YearMonth.from(initialSelected)) }
     var selected by rememberSaveable { mutableStateOf(initialSelected) }
@@ -151,19 +157,19 @@ fun MonthScreen(
             colors = colors,
             zone = zone,
             onOpenEvent = onOpenEvent,
-            onNewEvent = { onNewEvent(selected) },
         )
-        if (onSettings != null) NewtButton("Settings", onSettings, Modifier.fillMaxWidth())
+        Spacer(Modifier.height(FAB_CLEARANCE))
     }
 }
 
 @Composable
 private fun NextUpCard(next: Pair<Occurrence, Occurrence?>?, today: LocalDate, now: Long, zone: ZoneId) {
+    val accent = MaterialTheme.colorScheme.primary
     Column(
         Modifier
             .fillMaxWidth()
-            .border(neonOutline(), RoundedCornerShape(12.dp))
-            .padding(14.dp)
+            .drawBehind { drawRect(accent, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height)) }
+            .padding(start = 14.dp, top = 4.dp, bottom = 4.dp)
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -217,39 +223,26 @@ internal fun whenShort(begin: Long, today: LocalDate, zone: ZoneId): String {
 private fun MonthHeader(month: YearMonth, onPrevious: () -> Unit, onNext: () -> Unit) {
     val previous = month.minusMonths(1).atDay(1)
     val next = month.plusMonths(1).atDay(1)
-    val title = @Composable { modifier: Modifier ->
+    val big = largeText()
+    // Big text: "Dec 2026", so the title and both arrows still share one line.
+    val name = if (big) Words.shortMonth(month.atDay(1)) else Words.month(month.atDay(1))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            "${Words.month(month.atDay(1))} ${month.year}",
-            modifier.padding(horizontal = 6.dp).semantics { heading() },
+            "$name ${month.year}",
+            Modifier
+                .weight(1f)
+                .padding(start = 4.dp)
+                .semantics {
+                    heading()
+                    contentDescription = "${Words.month(month.atDay(1))} ${month.year}"
+                },
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
         )
-    }
-    val back = @Composable {
-        NewtButton(
-            "‹ ${Words.shortMonth(previous)}", onPrevious,
-            Modifier.semantics { contentDescription = "Previous month, ${Words.month(previous)}" },
-        )
-    }
-    val forward = @Composable {
-        NewtButton(
-            "${Words.shortMonth(next)} ›", onNext,
-            Modifier.semantics { contentDescription = "Next month, ${Words.month(next)}" },
-        )
-    }
-    if (largeText()) {
-        // Big text: the month gets its own line so "December" never breaks.
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            title(Modifier.fillMaxWidth())
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { back(); forward() }
-        }
-    } else {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            back()
-            title(Modifier.weight(1f))
-            forward()
-        }
+        RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month, ${Words.month(previous)}", onPrevious)
+        RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month, ${Words.month(next)}", onNext)
     }
 }
 
@@ -324,13 +317,8 @@ private fun DayCell(
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val fill = when {
-        isSelected -> scheme.primary
-        day.inMonth -> scheme.surfaceContainerHigh
-        else -> Color.Transparent
-    }
     val textColor = when {
-        isSelected -> scheme.onPrimary
+        day.isToday -> onNewtGradient()
         day.inMonth -> scheme.onSurface
         else -> scheme.onSurfaceVariant
     }
@@ -341,28 +329,38 @@ private fun DayCell(
         append(", ")
         append(if (day.more) "more than ${day.dots.size} events" else Words.events(count))
     }
+    // Today is a filled circle; the picked day gets a ring. No box around the other days.
+    val circle = (shownSp * 1.65f).dp
+    val gap = 4.dp
     Column(
         modifier
             .heightIn(min = 50.dp)
-            .background(fill, RoundedCornerShape(6.dp))
-            .then(if (day.isToday) Modifier.border(3.dp, scheme.primary, RoundedCornerShape(6.dp)) else Modifier)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
             .clearAndSetSemantics { contentDescription = description }
-            .padding(top = 3.dp, bottom = 4.dp),
+            .padding(top = 2.dp, bottom = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            day.date.dayOfMonth.toString(),
-            Modifier.semantics { dayNumberSize = shownSp },
-            fontSize = numberSize,
-            lineHeight = numberSize * 1.1f,
-            fontWeight = FontWeight.Bold,
-            color = textColor,
-            maxLines = 1,
-            softWrap = false,
-        )
-        Dots(day, colors, fill.takeIf { it != Color.Transparent } ?: scheme.background, textColor, numberSize)
+        Box(
+            Modifier
+                .size(circle + gap * 2)
+                .then(if (isSelected) Modifier.border(2.5.dp, scheme.onSurface, CircleShape) else Modifier)
+                .padding(gap)
+                .then(if (day.isToday) Modifier.background(newtGradient(), CircleShape) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                day.date.dayOfMonth.toString(),
+                Modifier.semantics { dayNumberSize = shownSp },
+                fontSize = numberSize,
+                lineHeight = numberSize * 1.1f,
+                fontWeight = if (day.inMonth) FontWeight.Bold else FontWeight.Medium,
+                color = textColor,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        Dots(day, colors, scheme.background, scheme.onSurface, numberSize)
     }
 }
 
@@ -395,7 +393,6 @@ private fun DayPanel(
     colors: Map<Long, Int>,
     zone: ZoneId,
     onOpenEvent: (Occurrence) -> Unit,
-    onNewEvent: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val heading = if (events.isEmpty()) Words.shortDate(date) else "${Words.shortDate(date)} · ${Words.events(events.size)}"
@@ -410,7 +407,6 @@ private fun DayPanel(
             Text("✓ Free all day", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 8.dp))
         }
         for (o in events) EventRow(o, date, calendars[o.calendarId], colors[o.calendarId] ?: FALLBACK_DOT, zone) { onOpenEvent(o) }
-        NewtButton("Add event", onNewEvent, Modifier.fillMaxWidth(), icon = Icons.Filled.Add)
     }
 }
 

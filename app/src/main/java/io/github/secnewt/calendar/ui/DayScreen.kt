@@ -1,5 +1,10 @@
 package io.github.secnewt.calendar.ui
 
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,7 +44,6 @@ fun DayScreen(
     today: LocalDate,
     onDateChange: (LocalDate) -> Unit,
     onOpenEvent: (Occurrence) -> Unit,
-    onNewEvent: (LocalDate) -> Unit,
     zone: ZoneId = ZoneId.systemDefault(),
 ) {
     var changes by remember { mutableIntStateOf(0) }
@@ -67,18 +71,12 @@ fun DayScreen(
             else -> Words.longDate(date)
         }
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            NewtButton(
-                "‹ ${Words.shortDay(before.dayOfWeek)}", { onDateChange(before) },
-                Modifier.semantics { contentDescription = "Day before, ${Words.longDate(before)}" },
-            )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Day before, ${Words.longDate(before)}", { onDateChange(before) })
+            RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Day after, ${Words.longDate(after)}", { onDateChange(after) })
             if (date != today) {
                 NewtButton("Today", { onDateChange(today) })
             }
-            NewtButton(
-                "${Words.shortDay(after.dayOfWeek)} ›", { onDateChange(after) },
-                Modifier.semantics { contentDescription = "Day after, ${Words.longDate(after)}" },
-            )
         }
         if (events.isEmpty()) {
             Text("✓ Free all day", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
@@ -88,7 +86,7 @@ fun DayScreen(
         for (o in events) {
             EventRow(o, date, calendars[o.calendarId], colors[o.calendarId] ?: FALLBACK_COLOR, zone) { onOpenEvent(o) }
         }
-        NewtButton("Add event", { onNewEvent(date) }, Modifier.fillMaxWidth(), icon = Icons.Filled.Add)
+        Spacer(Modifier.height(FAB_CLEARANCE))
     }
 }
 

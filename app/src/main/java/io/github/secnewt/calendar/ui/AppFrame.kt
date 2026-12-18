@@ -1,13 +1,10 @@
 package io.github.secnewt.calendar.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
@@ -24,16 +21,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.secnewt.ui.newtGradient
@@ -42,21 +34,40 @@ import io.github.secnewt.ui.newtContainerColor
 
 enum class Tab(val label: String) { MONTH("Month"), AGENDA("Agenda"), DAY("Day") }
 
-/** The top bar's three views, each a word plus an icon; the open one is filled. */
+/**
+ * The top bar: the three views as one slim switcher (words, since there is no universal
+ * icon for each), and ⚙ for Settings. [fab] is the floating "+", bottom right.
+ */
 @Composable
-fun AppFrame(tab: Tab, onTab: (Tab) -> Unit, content: @Composable () -> Unit) {
+fun AppFrame(
+    tab: Tab,
+    onTab: (Tab) -> Unit,
+    onSettings: () -> Unit,
+    fab: @Composable () -> Unit = {},
+    content: @Composable () -> Unit,
+) {
     Scaffold(
         containerColor = newtContainerColor(),
+        floatingActionButton = fab,
         topBar = {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(start = 8.dp, end = 8.dp, top = 8.dp)
-                    .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .padding(start = 8.dp, end = 8.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                for (t in Tab.entries) TabButton(t, t == tab, Modifier.weight(1f)) { onTab(t) }
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
+                        .padding(3.dp)
+                        .selectableGroup(),
+                ) {
+                    for (t in Tab.entries) TabButton(t, t == tab, Modifier.weight(1f)) { onTab(t) }
+                }
+                RoundIconButton(Icons.Filled.Settings, "Settings", onSettings)
             }
         },
     ) { padding ->
@@ -64,32 +75,26 @@ fun AppFrame(tab: Tab, onTab: (Tab) -> Unit, content: @Composable () -> Unit) {
     }
 }
 
-/**
- * One view's button: the icon above the word, so each word gets the button's full width and
- * never breaks at big text sizes. The open view is filled with the Newt gradient.
- */
+/** One view in the switcher: the word, filled with the Newt gradient when open. */
 @Composable
 private fun TabButton(t: Tab, isOpen: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    val content = if (isOpen) onNewtGradient() else MaterialTheme.colorScheme.onSurface
-    Column(
+    val shape = RoundedCornerShape(13.dp)
+    Box(
         modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = 48.dp)
             .clip(shape)
-            .then(
-                if (isOpen) Modifier.background(newtGradient())
-                else Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, shape),
-            )
+            .then(if (isOpen) Modifier.background(newtGradient()) else Modifier)
             .selectable(selected = isOpen, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 2.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(t.icon(), contentDescription = null, tint = content)
+        // The words grow with the phone's text size up to 1.7×; past that, three of them and
+        // the ⚙ can't share one line, and breaking "Agenda" is worse than stopping there.
+        val scale = LocalDensity.current.fontScale
         Text(
             t.label,
-            color = content,
-            fontSize = 17.sp,
+            color = if (isOpen) onNewtGradient() else MaterialTheme.colorScheme.onSurface,
+            fontSize = (17f * scale.coerceAtMost(TAB_MAX_GROWTH) / scale).sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false,
@@ -97,21 +102,4 @@ private fun TabButton(t: Tab, isOpen: Boolean, modifier: Modifier, onClick: () -
     }
 }
 
-private fun Tab.icon(): ImageVector = when (this) {
-    Tab.MONTH -> Icons.Filled.DateRange
-    Tab.AGENDA -> Icons.AutoMirrored.Filled.List
-    Tab.DAY -> DayIcon
-}
-
-/** A calendar page with one day filled in (material-icons-core has no "today" icon). */
-private val DayIcon: ImageVector = ImageVector.Builder("Day", 24.dp, 24.dp, 24f, 24f).apply {
-    path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
-        // Page with binding tabs
-        moveTo(7f, 2f); lineTo(9f, 2f); lineTo(9f, 4f); lineTo(15f, 4f); lineTo(15f, 2f); lineTo(17f, 2f); lineTo(17f, 4f)
-        lineTo(19f, 4f); curveTo(20.1f, 4f, 21f, 4.9f, 21f, 6f); lineTo(21f, 20f); curveTo(21f, 21.1f, 20.1f, 22f, 19f, 22f)
-        lineTo(5f, 22f); curveTo(3.9f, 22f, 3f, 21.1f, 3f, 20f); lineTo(3f, 6f); curveTo(3f, 4.9f, 3.9f, 4f, 5f, 4f); lineTo(7f, 4f); close()
-        // Hollow page body (even-odd cut) with a filled day square
-        moveTo(5f, 9f); lineTo(5f, 20f); lineTo(19f, 20f); lineTo(19f, 9f); close()
-        moveTo(8f, 11f); lineTo(13f, 11f); lineTo(13f, 16f); lineTo(8f, 16f); close()
-    }
-}.build()
+private const val TAB_MAX_GROWTH = 1.7f

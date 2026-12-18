@@ -2,6 +2,12 @@ package io.github.secnewt.calendar.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -98,3 +104,43 @@ fun CalendarTag(name: String, color: Int, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** A round 48dp icon button for universal icons (‹ › ⚙ +); TalkBack reads [description]. */
+@Composable
+fun RoundIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.Box(
+        modifier
+            .size(48.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+            .clip(CircleShape)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = null, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
+    }
+}
+
+/** The floating "+" that adds an event, filled with the Newt gradient. */
+@Composable
+fun AddEventButton(date: LocalDate, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .size(64.dp)
+            .shadow(6.dp, shape)
+            .clip(shape)
+            .background(io.github.secnewt.ui.newtGradient())
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Add event on ${Words.longDate(date)}" },
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(
+            androidx.compose.material.icons.Icons.Filled.Add, contentDescription = null,
+            tint = io.github.secnewt.ui.onNewtGradient(), modifier = Modifier.size(34.dp),
+        )
+    }
+}
+
+/** Room at the end of a scrolling view so the last row can scroll clear of the "+" button. */
+internal val FAB_CLEARANCE = 88.dp

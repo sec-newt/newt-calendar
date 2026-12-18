@@ -135,13 +135,19 @@ fun CalendarApp(
         openId = o.eventId
         openBegin = o.begin
     }
-    AppFrame(tab, { tab = it }) {
+    AppFrame(
+        tab, { tab = it }, onSettings = { settings = true },
+        fab = {
+            val day = if (tab == Tab.AGENDA) today else focus
+            AddEventButton(day) { onNewEvent(day) }
+        },
+    ) {
         when (tab) {
             Tab.MONTH -> key(monthVersion) {
-                MonthScreen(store, colors, today, now, open, onNewEvent, zone, initialSelected = focus, onSelectDay = { focus = it }, onSettings = { settings = true })
+                MonthScreen(store, colors, today, now, open, zone, initialSelected = focus, onSelectDay = { focus = it })
             }
             Tab.AGENDA -> AgendaScreen(store, colors, today, open, zone)
-            Tab.DAY -> DayScreen(store, colors, focus, today, { focus = it }, open, onNewEvent, zone)
+            Tab.DAY -> DayScreen(store, colors, focus, today, { focus = it }, open, zone)
         }
     }
 }
