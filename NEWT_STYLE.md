@@ -1,13 +1,15 @@
 # Newt house style
 
-Shared rules for Newt apps (Newt Phone, Newt Home, and every app made from
-newt-android-template), so they look and behave like one family. A new Newt app
-should follow this file; later it moves into a shared Newt library.
+Shared rules for Newt apps, so they look and behave like one family. A new Newt
+app should follow this file. The look itself (theme, fonts, shared headers and
+outlines) lives in the [Newt library](https://github.com/sec-newt/newt-android-lib).
 
 ## Who it's for
 
 The owner has low vision. Readability comes before everything else: large
-text, high contrast, big touch targets, and words next to icons.
+text, high contrast, big touch targets, and words next to any icon whose
+meaning isn't obvious. Calm screens matter too: the fewer things competing
+for attention, the easier each one is to find.
 
 ## Look
 
@@ -33,12 +35,33 @@ text, high contrast, big touch targets, and words next to icons.
 
 - Buttons at least 56dp tall; important ones (Answer, End call) larger, with
   words, not just icons.
+- Standard icons can stand alone, with a screen-reader label: back ←, settings ⚙,
+  edit ✏, delete 🗑, add +, search, more ⋮, done ✓. Any other icon gets a word.
 - Every screen works at 200% text size and with a screen reader; no two
   things on a screen read out the same.
 - Explain settings in one plain sentence; no jargon.
 - Private by default: no internet permission unless a feature truly needs
   it, then off by default and explained.
 - No Google Play Services, Firebase, analytics or ads.
+
+## Less on screen
+
+The Newt look stays; the clutter goes. These follow ordinary Android layout, so
+the apps feel familiar.
+
+- **One main action per screen.** It gets the filled button, or a round
+  floating button. Everything else is a plain icon in the top bar or an item in
+  the ⋮ menu.
+- **Top bar for getting around:** ← back, the screen's title, and at most two
+  icon actions on the right. No boxed Back button.
+- **Explain once.** A paragraph of help shows until the user acts on it or
+  closes it. After that it is a one-line chip, or lives in Settings.
+- **Say it once per group.** When rows in a list or chat repeat the same name,
+  picture or time, show it once for the run.
+- **Long-press and swipe are shortcuts, never the only way.** Every action they
+  offer can also be reached by tapping something visible (for example on the
+  detail screen), and is offered to the screen reader as an action.
+- **Switches live in Settings**, not as buttons on the main screen.
 
 ## How the work is done
 

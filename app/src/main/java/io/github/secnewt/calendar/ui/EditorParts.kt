@@ -2,6 +2,13 @@ package io.github.secnewt.calendar.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +42,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -116,6 +125,50 @@ fun Stepper(
             textAlign = TextAlign.Center,
         )
         NewtButton("+", { if (value < range.last) onChange(value + 1) }, Modifier.semantics { contentDescription = "More $what" })
+    }
+}
+
+/**
+ * The event's calendar on one row, "● Medical ▾". Tapping it opens the list of calendars that
+ * can take the event; picking one closes it.
+ */
+@Composable
+fun CalendarField(calendars: List<CalendarInfo>, selected: Long, colors: Map<Long, Int>, onSelect: (Long) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val chosen = calendars.firstOrNull { it.id == selected }
+    val name = chosen?.name ?: "Pick a calendar"
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(role = Role.Button, onClick = { open = true })
+            .clearAndSetSemantics {
+                contentDescription = "Calendar, $name"
+                role = Role.Button
+                onClick(label = "Change calendar") { open = true; true }
+            }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (chosen != null) CalendarDot(colors[chosen.id] ?: FALLBACK_COLOR, MaterialTheme.colorScheme.surfaceContainerHigh, size = 20.dp)
+        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(32.dp))
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("Calendar", style = MaterialTheme.typography.headlineSmall) },
+            text = {
+                Box(Modifier.verticalScroll(rememberScrollState())) {
+                    CalendarPicker(calendars, selected, colors) { onSelect(it); open = false }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { NewtButton("Cancel", { open = false }) },
+        )
     }
 }
 

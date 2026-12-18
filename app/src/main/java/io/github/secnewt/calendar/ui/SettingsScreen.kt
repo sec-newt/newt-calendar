@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,6 +17,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,12 +67,16 @@ fun SettingsScreen(
 ) {
     val palette = themePalette()
     val resolved = resolveColors(calendars.associate { it.id to it.color }, mode, palette, overrides)
+    // Top bar: ← and the title, staying put while the settings scroll.
+    Column {
+    Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+        Text("Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    }
     Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(10.dp),
+        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        NewtButton("‹ Back", onBack, Modifier.semantics { contentDescription = "Back" })
-        Text("Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
         FieldLabel("Opens on")
         NewtChoice(
@@ -112,6 +118,7 @@ fun SettingsScreen(
                 }
             }
         }
+    }
     }
 }
 

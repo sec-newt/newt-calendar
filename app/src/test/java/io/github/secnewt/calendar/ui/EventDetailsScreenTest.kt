@@ -214,7 +214,7 @@ class EventDetailsScreenTest {
         composeRule.onNodeWithContentDescription("Wednesday 23 December, 1 event").performClick()
         composeRule.onNodeWithContentDescription("Menu, Month view").performClick()
         composeRule.onNodeWithText("Day").performClick()
-        composeRule.onNodeWithText("Wednesday 23 December").assertIsDisplayed()
+        composeRule.onNodeWithText("Wed 23 Dec").assertIsDisplayed()
         composeRule.onNodeWithText("Bible study").assertIsDisplayed()
     }
 }

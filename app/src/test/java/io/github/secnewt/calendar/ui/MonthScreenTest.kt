@@ -153,7 +153,7 @@ class MonthScreenTest {
             )
         }
         composeRule.onNodeWithContentDescription("Menu, Day view").assertExists()
-        composeRule.onNodeWithText("Today · Thursday 17 December").assertIsDisplayed()
+        composeRule.onNodeWithText("Today · Thu 17 Dec").assertIsDisplayed()
     }
 
     @Test fun aLinkStillOpensTheMonth() {

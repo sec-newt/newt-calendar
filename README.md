@@ -48,22 +48,28 @@ Tap **☰** (top left) to switch views, jump back to today, or open
 - **Agenda**: every day from today, each day's events under its date. Days
   with nothing on are shown too, as a line like "Mon 21 Dec – Tue 22 Dec ·
   2 days free". Tap **Show more** at the bottom for the next two months.
-- **Day**: one day's events. **‹** and **›**, or a swipe left or right, step a
-  day; **Today** jumps back.
+- **Day**: one day's events. **‹** and **›** beside the date, or a swipe left
+  or right, step a day; **☰ → Go to today** jumps back.
 
 Tap any event to see all of it: when, which calendar, where, how it repeats,
-reminders and notes. Tap **Edit** to change it. Calendars that can't be
-changed from the phone (contact birthdays, subscribed feeds) have no Edit
-button.
+reminders and notes, each on its own line with a small icon in front (TalkBack
+names each one, as in "Where, Main St clinic"). Tap the floating **✏ Edit**
+button to change it. **⋮** (top right) has **Duplicate**, which opens a new
+event filled in from this one, and **Delete**, which asks first. **←** goes
+back. Calendars that can't be changed from the phone (contact birthdays,
+subscribed feeds) have no Edit button and no Delete, but you can still
+duplicate their events into a calendar you can change.
 
 Every time is 24-hour (`19:00`). Weeks start on Sunday.
 
 ## Adding and changing events
 
 Tap the **+** at the bottom right; the new event starts on the day you're
-looking at. Fill in the title, pick a calendar, and set
-the start and end. Changing the start moves the end with it, so the event
-keeps its length. **Save** is at the top.
+looking at. Fill in the title, pick a calendar (tap the calendar row to see
+the list), and set the start and end. Changing the start moves the end with
+it, so the event keeps its length. **Save** is at the top; **←** leaves
+without saving. To remove a reminder, tap the 🗑 beside it. When changing an
+event, **⋮** at the top has **Delete event**.
 
 When you change or delete one date of a repeating event, the app asks how
 far the change goes:
@@ -73,8 +79,8 @@ far the change goes:
   dates stay as they were.
 - **All**: the whole series.
 
-To drop a single date (a holiday, say), open that date and tap
-**Skip … only**.
+To drop a single date (a holiday, say), open that date, tap **Edit**, then
+**⋮ → Skip … only**.
 
 ## Repeating events
 

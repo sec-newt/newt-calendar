@@ -3,6 +3,11 @@ package io.github.secnewt.calendar.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -39,7 +44,6 @@ import io.github.secnewt.calendar.repeat.toRrule
 import io.github.secnewt.ui.NewtButton
 import io.github.secnewt.ui.NewtPickList
 import io.github.secnewt.ui.NewtPrimaryButton
-import io.github.secnewt.ui.NewtTone
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -88,7 +92,7 @@ fun EditorScreen(
     Column(Modifier.fillMaxSize()) {
         if (startDraft == null) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                NewtButton("‹ Back", onDone)
+                RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onDone)
                 Text("None of your calendars can take new events. Add one in DAVx⁵ first.", style = MaterialTheme.typography.titleLarge)
             }
             return@Column
@@ -166,15 +170,28 @@ private fun EditorForm(
         }
     }
 
-    // Header: stays put while the form scrolls.
+    // Top bar: ← (leave without saving), the title, ⋮ for Skip and Delete, and Save. Stays put while the form scrolls.
     Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NewtButton("‹ Cancel", onDone)
+        RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Cancel, don't save", onDone)
         Text(
             if (original == null) "New event" else "Edit event",
-            Modifier.weight(1f).semantics { heading() },
+            Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
+        if (original != null) {
+            MoreMenu(
+                "More actions",
+                buildList {
+                    if (repeating && occurrenceBegin != null) {
+                        add(MoreAction("Skip ${Words.shortDate(from.start.toLocalDate())} only", null) {
+                            store.skip(original.id!!, occurrenceBegin); onDone()
+                        })
+                    }
+                    add(MoreAction("Delete event", Icons.Filled.Delete) { asking = if (repeating) Ask.DELETE_SCOPE else Ask.DELETE })
+                },
+            )
+        }
         NewtPrimaryButton("Save", ::save)
     }
 
@@ -188,7 +205,7 @@ private fun EditorForm(
         BigField(title, { title = it }, "Title", singleLine = true)
 
         FieldLabel("Calendar")
-        CalendarPicker(calendars, calendarId, colors) { calendarId = it }
+        CalendarField(calendars, calendarId, colors) { calendarId = it }
 
         SwitchRow("All day", allDay) { on ->
             allDay = on
@@ -235,7 +252,7 @@ private fun EditorForm(
         for (m in reminders.toList()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(reminderWords(m), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                NewtButton("Remove", { reminders.remove(m) }, Modifier.semantics { contentDescription = "Remove reminder, ${reminderWords(m)}" })
+                RoundIconButton(Icons.Filled.Delete, "Remove reminder, ${reminderWords(m)}", { reminders.remove(m) })
             }
         }
         NewtButton("Add reminder", { asking = Ask.REMINDER }, Modifier.fillMaxWidth())
@@ -243,16 +260,8 @@ private fun EditorForm(
         FieldLabel("Notes")
         BigField(notes, { notes = it }, "Notes", singleLine = false)
 
-        if (original != null) {
-            if (repeating && occurrenceBegin != null) {
-                NewtButton(
-                    "Skip ${Words.shortDate(from.start.toLocalDate())} only",
-                    { store.skip(original.id!!, occurrenceBegin); onDone() },
-                    Modifier.fillMaxWidth(),
-                )
-            }
-            NewtPrimaryButton("Delete event", { asking = if (repeating) Ask.DELETE_SCOPE else Ask.DELETE }, Modifier.fillMaxWidth(), tone = NewtTone.Danger)
-        }
+        // Room to scroll the last field clear of the bottom edge.
+        Spacer(Modifier.height(24.dp))
     }
 
     val dateWords = Words.shortDate(from.start.toLocalDate())

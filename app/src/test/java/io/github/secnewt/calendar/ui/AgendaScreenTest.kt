@@ -133,10 +133,11 @@ class AgendaScreenTest {
                 }
             }
         }
-        composeRule.onNodeWithText("Tomorrow · Friday 18 December").assertIsDisplayed()
+        composeRule.onNodeWithText("Tomorrow · Fri 18 Dec").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Tomorrow · Friday 18 December").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Day after, Saturday 19 December").performClick()
         assert(asked == LocalDate.parse("2026-12-19"))
-        composeRule.onNodeWithText("Today").performClick()
+        composeRule.onNodeWithContentDescription("Day before, Thursday 17 December").performClick()
         assert(asked == SampleCalendar.today)
     }
 

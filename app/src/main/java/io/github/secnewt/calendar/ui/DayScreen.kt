@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,11 +35,10 @@ import androidx.compose.ui.unit.dp
 import io.github.secnewt.calendar.data.CalendarStore
 import io.github.secnewt.calendar.data.Occurrence
 import io.github.secnewt.calendar.month.eventsOn
-import io.github.secnewt.ui.NewtButton
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** One day's events as a list. ‹ › or a sideways swipe go to the day before and after. */
+/** One day's events as a list. ‹ › or a sideways swipe go to the day before and after; ☰ has Go to today. */
 @Composable
 fun DayScreen(
     store: CalendarStore,
@@ -66,21 +64,25 @@ fun DayScreen(
         Modifier.verticalScroll(rememberScrollState()).swipeToTurn(turn).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val title = when (date) {
-            today -> "Today · ${Words.longDate(date)}"
-            today.plusDays(1) -> "Tomorrow · ${Words.longDate(date)}"
-            else -> Words.longDate(date)
+        // Short on screen so the title shares its row with ☰ ‹ ›; the full date for TalkBack.
+        val prefix = when (date) {
+            today -> "Today · "
+            today.plusDays(1) -> "Tomorrow · "
+            else -> ""
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             menu()
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                prefix + Words.shortDate(date),
+                Modifier.weight(1f).padding(start = 4.dp).semantics {
+                    heading()
+                    contentDescription = prefix + Words.longDate(date)
+                },
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
             RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Day before, ${Words.longDate(before)}", { turn(false) })
             RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Day after, ${Words.longDate(after)}", { turn(true) })
-            if (date != today) {
-                NewtButton("Today", { onDateChange(today) })
-            }
         }
         // The day's events slide sideways when the day changes, like turning a page.
         AnimatedContent(

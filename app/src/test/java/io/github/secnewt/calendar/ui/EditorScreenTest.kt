@@ -81,14 +81,16 @@ class EditorScreenTest {
 
     @Test fun skipOneDate() {
         show { Editor("5th Wed fellowship", opened = true) }
-        composeRule.onNodeWithText("Skip Wed 30 Dec only").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("More actions").performClick()
+        composeRule.onNodeWithText("Skip Wed 30 Dec only").performClick()
         assertEquals(listOf(SampleCalendar.id("5th Wed fellowship") to SampleCalendar.at("2026-12-30T18:30")), store.skipped)
         assertEquals(1, done)
     }
 
     @Test fun deleteAsksFirst() {
         show { Editor("Dentist") }
-        composeRule.onNodeWithText("Delete event").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("More actions").performClick()
+        composeRule.onNodeWithText("Delete event").performClick()
         assertTrue(store.deleted.isEmpty())
         composeRule.onNodeWithText("Delete").performClick()
         assertEquals(SampleCalendar.id("Dentist"), store.deleted.single().eventId)
@@ -110,8 +112,31 @@ class EditorScreenTest {
 
     @Test fun readOnlyCalendarsNotOffered() {
         show { Editor(date = LocalDate.parse("2026-12-22")) }
-        composeRule.onNodeWithText("Church").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Calendar, Church").performClick()
+        composeRule.onNodeWithText("Medical").assertIsDisplayed()
         composeRule.onNodeWithText("Birthdays").assertDoesNotExist()
+    }
+
+    @Test fun calendarIsOneRowThatOpensTheList() {
+        show { Editor("Dentist") }
+        composeRule.onNodeWithText("Church").assertDoesNotExist() // the list stays shut
+        composeRule.onNodeWithContentDescription("Calendar, Medical").performClick()
+        composeRule.onNodeWithText("Personal").performClick()
+        composeRule.onNodeWithContentDescription("Calendar, Personal").assertIsDisplayed()
+        composeRule.onNodeWithText("Save").performClick()
+        assertEquals(SampleCalendar.PERSONAL, store.saved.single().draft.calendarId)
+    }
+
+    @Test fun newEventHasNoMoreMenu() {
+        show { Editor(date = LocalDate.parse("2026-12-22")) }
+        composeRule.onNodeWithContentDescription("More actions").assertDoesNotExist()
+    }
+
+    @Test fun removeReminderByIcon() {
+        show { Editor("Dentist") }
+        composeRule.onNodeWithContentDescription("Remove reminder, 15 min before").performScrollTo().performClick()
+        composeRule.onNodeWithText("Save").performClick()
+        assertEquals(listOf(1440), store.saved.single().draft.reminderMinutes)
     }
 
     @Test fun endBeforeStartIsRefused() {
