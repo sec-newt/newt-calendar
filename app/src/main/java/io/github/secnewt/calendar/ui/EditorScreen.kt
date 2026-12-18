@@ -51,7 +51,8 @@ import java.time.ZoneOffset
 /**
  * Adds or changes an event. With [eventId] null it starts a new one on [initialDate].
  * For one date of a repeating event ([occurrenceBegin]), it shows that date's times and asks
- * which dates a change applies to; "Skip this date" removes just that one.
+ * which dates a change applies to; "Skip this date" removes just that one. With [duplicate],
+ * it starts a new event filled in from [eventId] (the date opened, for a repeating one).
  */
 @Composable
 fun EditorScreen(
@@ -63,13 +64,17 @@ fun EditorScreen(
     colors: Map<Long, Int> = emptyMap(),
     zone: ZoneId = ZoneId.systemDefault(),
     now: LocalDateTime = LocalDateTime.now(zone),
+    duplicate: Boolean = false,
 ) {
-    val original = remember(eventId) { eventId?.let(store::event) }
+    val source = remember(eventId) { eventId?.let(store::event) }
+    // A copy is a new event: nothing in the editor points back at the one it came from.
+    val original = if (duplicate) null else source
     val calendars = remember { store.calendars().filter { it.writable } }
     val repeating = original?.rrule != null && occurrenceBegin != null
-    // What the editor starts from: the opened date of a series, the event itself, or a new one.
-    val startDraft = remember(original) {
+    // What the editor starts from: a copy, the opened date of a series, the event itself, or a new one.
+    val startDraft = remember(source) {
         when {
+            duplicate && source != null -> copyOf(source, occurrenceBegin, calendars, zone)
             original == null -> newDraft(initialDate ?: now.toLocalDate(), calendars, now)
             repeating -> {
                 val (b, e) = shownTimes(original, occurrenceBegin, zone)
@@ -90,6 +95,14 @@ fun EditorScreen(
         }
         EditorForm(store, original, startDraft, calendars, colors, zone, now.toLocalDate(), repeating, occurrenceBegin, onDone)
     }
+}
+
+/** [event] as a new event, at the date opened, in its own calendar or the first one that can take it. */
+private fun copyOf(event: EventDraft, occurrenceBegin: Long?, calendars: List<io.github.secnewt.calendar.data.CalendarInfo>, zone: ZoneId): EventDraft? {
+    val calendar = calendars.firstOrNull { it.id == event.calendarId } ?: calendars.firstOrNull() ?: return null
+    val (b, e) = shownTimes(event, occurrenceBegin, zone)
+    val z = if (event.allDay) ZoneOffset.UTC else zone
+    return event.copy(id = null, calendarId = calendar.id, start = local(b, z), end = local(e, z))
 }
 
 private fun local(millis: Long, z: ZoneId): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), z)

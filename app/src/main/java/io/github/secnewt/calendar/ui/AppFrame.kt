@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.DropdownMenu
@@ -69,7 +70,7 @@ fun ViewMenu(tab: Tab, onTab: (Tab) -> Unit, onToday: () -> Unit, onSettings: ()
 }
 
 @Composable
-private fun MenuItem(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun MenuItem(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) },
         onClick = onClick,
@@ -77,6 +78,21 @@ private fun MenuItem(label: String, icon: androidx.compose.ui.graphics.vector.Im
         // A blank space where there's no icon, so the words line up.
         leadingIcon = { if (icon != null) Icon(icon, null) else Box(Modifier.padding(12.dp)) },
     )
+}
+
+/** One item of a ⋮ menu: its words, and a standard icon when one fits. */
+class MoreAction(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector?, val onClick: () -> Unit)
+
+/** ⋮, a screen's less-used actions. [description] is what TalkBack calls the button. */
+@Composable
+fun MoreMenu(description: String, actions: List<MoreAction>) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        RoundIconButton(Icons.Filled.MoreVert, description, { open = true })
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            for (a in actions) MenuItem(a.label, a.icon) { open = false; a.onClick() }
+        }
+    }
 }
 
 /**
