@@ -128,6 +128,34 @@ class EventDetailsScreenTest {
         assertEquals(listOf(FakeCalendarStore.Deleted(o.eventId, SeriesScope.ONLY_THIS, o.begin)), store.deleted)
     }
 
+    @Test fun deleteSeriesOpenedWithoutADateSaysEveryDateGoes() {
+        val store = SampleCalendar.store()
+        show {
+            OnBackground {
+                EventDetailsScreen(store, sampleColors(), SampleCalendar.id("5th Wed fellowship"), null, SampleCalendar.today, {}, { _, _ -> }, SampleCalendar.zone)
+            }
+        }
+        composeRule.onNodeWithContentDescription("More actions for 5th Wed fellowship").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("every date of it is removed", substring = true).assertIsDisplayed()
+        assertEquals(0, store.deleted.size)
+    }
+
+    @Test fun duplicateOneDateOfASeriesIsASingleEvent() {
+        val store = SampleCalendar.store()
+        val o = SampleCalendar.occurrences.first { it.title == "5th Wed fellowship" }
+        show {
+            OnBackground {
+                EditorScreen(store, o.eventId, o.begin, null, {}, sampleColors(), SampleCalendar.zone, java.time.LocalDateTime.parse("2026-12-17T13:00"), duplicate = true)
+            }
+        }
+        composeRule.onNodeWithText("Save").performClick()
+        val copy = store.saved.single().draft
+        assertEquals(null, copy.id)
+        assertEquals(null, copy.rrule)
+        assertEquals(java.time.LocalDateTime.parse("2026-12-30T18:30"), copy.start)
+    }
+
     @Test fun duplicateFromMenu() {
         var copied: Long? = null
         show { Details("Dentist", onDuplicate = { copied = it }) }

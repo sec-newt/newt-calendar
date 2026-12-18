@@ -55,7 +55,8 @@ Tap any event to see all of it: when, which calendar, where, how it repeats,
 reminders and notes, each on its own line with a small icon in front (TalkBack
 names each one, as in "Where, Main St clinic"). Tap the floating **✏ Edit**
 button to change it. **⋮** (top right) has **Duplicate**, which opens a new
-event filled in from this one, and **Delete**, which asks first. **←** goes
+event filled in from this one (a date of a repeating event is copied as a
+single event), and **Delete**, which asks first. **←** goes
 back. Calendars that can't be changed from the phone (contact birthdays,
 subscribed feeds) have no Edit button and no Delete, but you can still
 duplicate their events into a calendar you can change.

@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -133,7 +134,8 @@ fun EventDetailsScreen(
                     Text("This calendar can't be changed from this phone.", style = MaterialTheme.typography.titleMedium)
                 }
                 // Room for the last row to scroll clear of the Edit button.
-                Spacer(Modifier.height(FAB_CLEARANCE))
+                // The Edit button grows with the text size, so the room under the list does too.
+                Spacer(Modifier.height(FAB_CLEARANCE * maxOf(1f, LocalDensity.current.fontScale)))
             }
         }
         if (event != null && writable) {
@@ -157,7 +159,7 @@ fun EventDetailsScreen(
                 store.delete(event.id!!, SeriesScope.ALL, null)
                 asking = null
                 onBack()
-            }, onCancel = { asking = null })
+            }, onCancel = { asking = null }, repeats = event.rrule != null)
             null -> Unit
         }
     }

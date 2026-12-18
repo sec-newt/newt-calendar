@@ -38,13 +38,22 @@ fun SeriesScopeDialog(date: String, deleting: Boolean, onPick: (SeriesScope) -> 
     )
 }
 
-/** "Delete Dentist?" for an event that doesn't repeat. */
+/**
+ * "Delete Dentist?" for an event that doesn't repeat, or for a whole series opened without
+ * a date ([repeats]), when the dialog says every date goes.
+ */
 @Composable
-fun ConfirmDeleteDialog(title: String, onDelete: () -> Unit, onCancel: () -> Unit) {
+fun ConfirmDeleteDialog(title: String, onDelete: () -> Unit, onCancel: () -> Unit, repeats: Boolean = false) {
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text("Delete “${title.ifBlank { "this event" }}”?", style = MaterialTheme.typography.headlineSmall) },
-        text = { Text("It is removed from the calendar on every device that syncs it.", style = MaterialTheme.typography.titleMedium) },
+        text = {
+            Text(
+                (if (repeats) "This event repeats: every date of it is removed. " else "") +
+                    "It is removed from the calendar on every device that syncs it.",
+                style = MaterialTheme.typography.titleMedium,
+            )
+        },
         confirmButton = { NewtPrimaryButton("Delete", onDelete, tone = NewtTone.Danger) },
         dismissButton = { NewtButton("Cancel", onCancel) },
     )

@@ -101,12 +101,17 @@ fun EditorScreen(
     }
 }
 
-/** [event] as a new event, at the date opened, in its own calendar or the first one that can take it. */
+/**
+ * [event] as a new event, in its own calendar or the first one that can take it. One date of
+ * a repeating event ([occurrenceBegin]) is copied as a single event on that date; without a
+ * date, the whole series is copied as it is.
+ */
 private fun copyOf(event: EventDraft, occurrenceBegin: Long?, calendars: List<io.github.secnewt.calendar.data.CalendarInfo>, zone: ZoneId): EventDraft? {
     val calendar = calendars.firstOrNull { it.id == event.calendarId } ?: calendars.firstOrNull() ?: return null
     val (b, e) = shownTimes(event, occurrenceBegin, zone)
     val z = if (event.allDay) ZoneOffset.UTC else zone
-    return event.copy(id = null, calendarId = calendar.id, start = local(b, z), end = local(e, z))
+    val rrule = if (occurrenceBegin != null) null else event.rrule
+    return event.copy(id = null, calendarId = calendar.id, start = local(b, z), end = local(e, z), rrule = rrule)
 }
 
 private fun local(millis: Long, z: ZoneId): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), z)
@@ -280,7 +285,7 @@ private fun EditorForm(
             store.delete(original!!.id!!, SeriesScope.ALL, null)
             asking = null
             onDone()
-        }, onCancel = { asking = null })
+        }, onCancel = { asking = null }, repeats = original?.rrule != null)
         Ask.REMINDER -> AlertDialog(
             onDismissRequest = { asking = null },
             title = { Text("Remind me", style = MaterialTheme.typography.headlineSmall) },
