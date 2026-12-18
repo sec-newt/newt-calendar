@@ -8,3 +8,10 @@
 # Added automatically by AndroidX so the app's own broadcast receivers stay private:
 io.github.secnewt.calendar.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 io.github.secnewt.calendar.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+
+# Shows your events.
+android.permission.READ_CALENDAR
+# Saves events you add or change.
+android.permission.WRITE_CALENDAR
+# Shows your event reminders.
+android.permission.POST_NOTIFICATIONS
