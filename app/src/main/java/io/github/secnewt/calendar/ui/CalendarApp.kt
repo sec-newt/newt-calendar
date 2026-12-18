@@ -64,6 +64,7 @@ fun CalendarApp(
     var editId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editBegin by rememberSaveable { mutableStateOf<Long?>(null) }
     var editDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var duplicating by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
 
     // Each link is applied once: turning the phone or coming back to the app keeps where you were.
@@ -101,23 +102,27 @@ fun CalendarApp(
     }
 
     val onNewEvent = { date: LocalDate ->
-        editId = null; editBegin = null; editDate = date; editing = true
+        editId = null; editBegin = null; editDate = date; duplicating = false; editing = true
     }
     val onEdit = { event: EventDraft, begin: Long? ->
-        editId = event.id; editBegin = begin; editDate = null; editing = true
+        editId = event.id; editBegin = begin; editDate = null; duplicating = false; editing = true
+    }
+    val onDuplicate = { event: EventDraft, begin: Long? ->
+        editId = event.id; editBegin = begin; editDate = null; duplicating = true; editing = true
     }
 
     if (editing) {
         val close = {
             editing = false
             // A deleted event, or one date of a series that became its own event: back to the views.
+            // A copy leaves the event it came from as it was, so its details stay open.
             val shown = openId
-            if (shown != null && (editBegin != null || store.event(shown) == null)) openId = null
+            if (shown != null && !duplicating && (editBegin != null || store.event(shown) == null)) openId = null
         }
         BackHandler { close() }
         Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                EditorScreen(store, editId, editBegin, editDate, close, colors, zone, java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone))
+                EditorScreen(store, editId, editBegin, editDate, close, colors, zone, java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), duplicating)
             }
         }
         return
@@ -138,7 +143,7 @@ fun CalendarApp(
         BackHandler { openId = null }
         Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                EventDetailsScreen(store, colors, shownId, openBegin, today, onBack = { openId = null }, onEdit = onEdit, zone = zone)
+                EventDetailsScreen(store, colors, shownId, openBegin, today, onBack = { openId = null }, onEdit = onEdit, zone = zone, onDuplicate = onDuplicate)
             }
         }
         return

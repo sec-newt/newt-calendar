@@ -3,6 +3,11 @@ package io.github.secnewt.calendar.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -39,7 +44,6 @@ import io.github.secnewt.calendar.repeat.toRrule
 import io.github.secnewt.ui.NewtButton
 import io.github.secnewt.ui.NewtPickList
 import io.github.secnewt.ui.NewtPrimaryButton
-import io.github.secnewt.ui.NewtTone
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -51,7 +55,8 @@ import java.time.ZoneOffset
 /**
  * Adds or changes an event. With [eventId] null it starts a new one on [initialDate].
  * For one date of a repeating event ([occurrenceBegin]), it shows that date's times and asks
- * which dates a change applies to; "Skip this date" removes just that one.
+ * which dates a change applies to; "Skip this date" removes just that one. With [duplicate],
+ * it starts a new event filled in from [eventId] (the date opened, for a repeating one).
  */
 @Composable
 fun EditorScreen(
@@ -63,13 +68,17 @@ fun EditorScreen(
     colors: Map<Long, Int> = emptyMap(),
     zone: ZoneId = ZoneId.systemDefault(),
     now: LocalDateTime = LocalDateTime.now(zone),
+    duplicate: Boolean = false,
 ) {
-    val original = remember(eventId) { eventId?.let(store::event) }
+    val source = remember(eventId) { eventId?.let(store::event) }
+    // A copy is a new event: nothing in the editor points back at the one it came from.
+    val original = if (duplicate) null else source
     val calendars = remember { store.calendars().filter { it.writable } }
     val repeating = original?.rrule != null && occurrenceBegin != null
-    // What the editor starts from: the opened date of a series, the event itself, or a new one.
-    val startDraft = remember(original) {
+    // What the editor starts from: a copy, the opened date of a series, the event itself, or a new one.
+    val startDraft = remember(source) {
         when {
+            duplicate && source != null -> copyOf(source, occurrenceBegin, calendars, zone)
             original == null -> newDraft(initialDate ?: now.toLocalDate(), calendars, now)
             repeating -> {
                 val (b, e) = shownTimes(original, occurrenceBegin, zone)
@@ -83,13 +92,26 @@ fun EditorScreen(
     Column(Modifier.fillMaxSize()) {
         if (startDraft == null) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                NewtButton("‹ Back", onDone)
+                RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onDone)
                 Text("None of your calendars can take new events. Add one in DAVx⁵ first.", style = MaterialTheme.typography.titleLarge)
             }
             return@Column
         }
         EditorForm(store, original, startDraft, calendars, colors, zone, now.toLocalDate(), repeating, occurrenceBegin, onDone)
     }
+}
+
+/**
+ * [event] as a new event, in its own calendar or the first one that can take it. One date of
+ * a repeating event ([occurrenceBegin]) is copied as a single event on that date; without a
+ * date, the whole series is copied as it is.
+ */
+private fun copyOf(event: EventDraft, occurrenceBegin: Long?, calendars: List<io.github.secnewt.calendar.data.CalendarInfo>, zone: ZoneId): EventDraft? {
+    val calendar = calendars.firstOrNull { it.id == event.calendarId } ?: calendars.firstOrNull() ?: return null
+    val (b, e) = shownTimes(event, occurrenceBegin, zone)
+    val z = if (event.allDay) ZoneOffset.UTC else zone
+    val rrule = if (occurrenceBegin != null) null else event.rrule
+    return event.copy(id = null, calendarId = calendar.id, start = local(b, z), end = local(e, z), rrule = rrule)
 }
 
 private fun local(millis: Long, z: ZoneId): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), z)
@@ -153,15 +175,28 @@ private fun EditorForm(
         }
     }
 
-    // Header: stays put while the form scrolls.
+    // Top bar: ← (leave without saving), the title, ⋮ for Skip and Delete, and Save. Stays put while the form scrolls.
     Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NewtButton("‹ Cancel", onDone)
+        RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Cancel, don't save", onDone)
         Text(
             if (original == null) "New event" else "Edit event",
-            Modifier.weight(1f).semantics { heading() },
+            Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
+        if (original != null) {
+            MoreMenu(
+                "More actions",
+                buildList {
+                    if (repeating && occurrenceBegin != null) {
+                        add(MoreAction("Skip ${Words.shortDate(from.start.toLocalDate())} only", null) {
+                            store.skip(original.id!!, occurrenceBegin); onDone()
+                        })
+                    }
+                    add(MoreAction("Delete event", Icons.Filled.Delete) { asking = if (repeating) Ask.DELETE_SCOPE else Ask.DELETE })
+                },
+            )
+        }
         NewtPrimaryButton("Save", ::save)
     }
 
@@ -175,7 +210,7 @@ private fun EditorForm(
         BigField(title, { title = it }, "Title", singleLine = true)
 
         FieldLabel("Calendar")
-        CalendarPicker(calendars, calendarId, colors) { calendarId = it }
+        CalendarField(calendars, calendarId, colors) { calendarId = it }
 
         SwitchRow("All day", allDay) { on ->
             allDay = on
@@ -222,7 +257,7 @@ private fun EditorForm(
         for (m in reminders.toList()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(reminderWords(m), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                NewtButton("Remove", { reminders.remove(m) }, Modifier.semantics { contentDescription = "Remove reminder, ${reminderWords(m)}" })
+                RoundIconButton(Icons.Filled.Delete, "Remove reminder, ${reminderWords(m)}", { reminders.remove(m) })
             }
         }
         NewtButton("Add reminder", { asking = Ask.REMINDER }, Modifier.fillMaxWidth())
@@ -230,16 +265,8 @@ private fun EditorForm(
         FieldLabel("Notes")
         BigField(notes, { notes = it }, "Notes", singleLine = false)
 
-        if (original != null) {
-            if (repeating && occurrenceBegin != null) {
-                NewtButton(
-                    "Skip ${Words.shortDate(from.start.toLocalDate())} only",
-                    { store.skip(original.id!!, occurrenceBegin); onDone() },
-                    Modifier.fillMaxWidth(),
-                )
-            }
-            NewtPrimaryButton("Delete event", { asking = if (repeating) Ask.DELETE_SCOPE else Ask.DELETE }, Modifier.fillMaxWidth(), tone = NewtTone.Danger)
-        }
+        // Room to scroll the last field clear of the bottom edge.
+        Spacer(Modifier.height(24.dp))
     }
 
     val dateWords = Words.shortDate(from.start.toLocalDate())
@@ -258,7 +285,7 @@ private fun EditorForm(
             store.delete(original!!.id!!, SeriesScope.ALL, null)
             asking = null
             onDone()
-        }, onCancel = { asking = null })
+        }, onCancel = { asking = null }, repeats = original?.rrule != null)
         Ask.REMINDER -> AlertDialog(
             onDismissRequest = { asking = null },
             title = { Text("Remind me", style = MaterialTheme.typography.headlineSmall) },

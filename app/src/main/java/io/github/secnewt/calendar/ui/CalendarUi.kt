@@ -105,12 +105,12 @@ fun CalendarTag(name: String, color: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** A round 48dp icon button for universal icons (‹ › ⚙ +); TalkBack reads [description]. */
+/** A round 56dp icon button for universal icons (‹ › ⚙ +); TalkBack reads [description]. */
 @Composable
 fun RoundIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     androidx.compose.foundation.layout.Box(
         modifier
-            .size(48.dp)
+            .size(56.dp)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
             .clip(CircleShape)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = null, onClick = onClick)
