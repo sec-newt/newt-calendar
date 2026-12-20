@@ -3,6 +3,7 @@ package io.github.secnewt.calendar.editor
 import io.github.secnewt.calendar.data.CalendarInfo
 import io.github.secnewt.calendar.data.EventDraft
 import io.github.secnewt.calendar.data.SeriesScope
+import io.github.secnewt.calendar.importing.IncomingEvent
 import io.github.secnewt.calendar.repeat.Freq
 import io.github.secnewt.calendar.repeat.NthWeekday
 import io.github.secnewt.calendar.repeat.RepeatRule
@@ -18,11 +19,20 @@ const val DEFAULT_REMINDER = 15
 val REMINDER_CHOICES = listOf(0, 5, 10, 15, 30, 60, 120, 1440, 2880)
 
 /**
- * A new event on [date]: 09:00 on another day, or the next whole hour today, one hour long,
- * in the first calendar that can take it. Null when no calendar can.
+ * The calendar new events go in: the one picked in Settings ([preferred]) while it can still
+ * take events, else the first one that can and is shown, else the first one that can.
  */
-fun newDraft(date: LocalDate, calendars: List<CalendarInfo>, now: LocalDateTime): EventDraft? {
-    val calendar = calendars.firstOrNull { it.writable && it.visible } ?: calendars.firstOrNull { it.writable } ?: return null
+fun pickCalendar(calendars: List<CalendarInfo>, preferred: Long? = null): CalendarInfo? =
+    calendars.firstOrNull { it.id == preferred && it.writable }
+        ?: calendars.firstOrNull { it.writable && it.visible }
+        ?: calendars.firstOrNull { it.writable }
+
+/**
+ * A new event on [date]: 09:00 on another day, or the next whole hour today, one hour long,
+ * in the calendar from [pickCalendar]. Null when no calendar can take it.
+ */
+fun newDraft(date: LocalDate, calendars: List<CalendarInfo>, now: LocalDateTime, preferred: Long? = null): EventDraft? {
+    val calendar = pickCalendar(calendars, preferred) ?: return null
     val start = if (date == now.toLocalDate() && now.hour < 23) {
         now.toLocalDate().atTime(now.hour + 1, 0)
     } else {
@@ -32,6 +42,26 @@ fun newDraft(date: LocalDate, calendars: List<CalendarInfo>, now: LocalDateTime)
         id = null, calendarId = calendar.id, title = "", location = "", notes = "",
         start = start, end = start.plusHours(1), allDay = false, rrule = null,
         reminderMinutes = listOf(DEFAULT_REMINDER),
+    )
+}
+
+/**
+ * A new event filled in from what another app or a file sent. Times it left out are the
+ * usual ones from [newDraft] (today's next hour, or the whole of today for an all-day event).
+ */
+fun draftFrom(incoming: IncomingEvent, calendars: List<CalendarInfo>, now: LocalDateTime, preferred: Long? = null): EventDraft? {
+    val base = newDraft(now.toLocalDate(), calendars, now, preferred) ?: return null
+    val (start, end) = when {
+        incoming.start != null -> incoming.start to (incoming.end?.takeIf { it.isAfter(incoming.start) }
+            ?: if (incoming.allDay) incoming.start.plusDays(1) else incoming.start.plusHours(1))
+        incoming.allDay -> now.toLocalDate().atStartOfDay().let { it to it.plusDays(1) }
+        else -> base.start to base.end
+    }
+    return base.copy(
+        title = incoming.title, location = incoming.location, notes = incoming.notes,
+        start = start, end = end, allDay = incoming.allDay, rrule = incoming.rrule,
+        reminderMinutes = incoming.reminders ?: base.reminderMinutes,
+        timeZone = incoming.timeZone,
     )
 }
 

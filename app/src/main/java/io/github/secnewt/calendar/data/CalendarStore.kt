@@ -31,6 +31,8 @@ data class EventDraft(
     val allDay: Boolean,
     val rrule: String?,
     val reminderMinutes: List<Int>,
+    /** The zone Android should repeat the event in; null is the phone's. Ignored for all-day events. */
+    val timeZone: String? = null,
 )
 
 enum class SeriesScope { ONLY_THIS, THIS_AND_FOLLOWING, ALL }

@@ -37,6 +37,8 @@ import io.github.secnewt.calendar.data.EventDraft
 import io.github.secnewt.calendar.data.SeriesScope
 import io.github.secnewt.calendar.editor.REMINDER_CHOICES
 import io.github.secnewt.calendar.editor.applyScope
+import io.github.secnewt.calendar.editor.draftFrom
+import io.github.secnewt.calendar.importing.IncomingEvent
 import io.github.secnewt.calendar.editor.newDraft
 import io.github.secnewt.calendar.repeat.ParsedRule
 import io.github.secnewt.calendar.repeat.parseRrule
@@ -57,6 +59,8 @@ import java.time.ZoneOffset
  * For one date of a repeating event ([occurrenceBegin]), it shows that date's times and asks
  * which dates a change applies to; "Skip this date" removes just that one. With [duplicate],
  * it starts a new event filled in from [eventId] (the date opened, for a repeating one).
+ * With [prefill], a new event starts from what another app or a calendar file sent. New
+ * events go in [defaultCalendarId] when it can take them.
  */
 @Composable
 fun EditorScreen(
@@ -69,6 +73,8 @@ fun EditorScreen(
     zone: ZoneId = ZoneId.systemDefault(),
     now: LocalDateTime = LocalDateTime.now(zone),
     duplicate: Boolean = false,
+    prefill: IncomingEvent? = null,
+    defaultCalendarId: Long? = null,
 ) {
     val source = remember(eventId) { eventId?.let(store::event) }
     // A copy is a new event: nothing in the editor points back at the one it came from.
@@ -76,10 +82,11 @@ fun EditorScreen(
     val calendars = remember { store.calendars().filter { it.writable } }
     val repeating = original?.rrule != null && occurrenceBegin != null
     // What the editor starts from: a copy, the opened date of a series, the event itself, or a new one.
-    val startDraft = remember(source) {
+    val startDraft = remember(source, prefill) {
         when {
             duplicate && source != null -> copyOf(source, occurrenceBegin, calendars, zone)
-            original == null -> newDraft(initialDate ?: now.toLocalDate(), calendars, now)
+            original == null && prefill != null -> draftFrom(prefill, calendars, now, defaultCalendarId)
+            original == null -> newDraft(initialDate ?: now.toLocalDate(), calendars, now, defaultCalendarId)
             repeating -> {
                 val (b, e) = shownTimes(original, occurrenceBegin, zone)
                 val z = if (original.allDay) ZoneOffset.UTC else zone
@@ -136,7 +143,8 @@ private fun EditorForm(
     var allDay by remember { mutableStateOf(from.allDay) }
     var start by remember { mutableStateOf(from.start) }
     var end by remember { mutableStateOf(from.end) }
-    var repeat by remember { mutableStateOf(from.rrule?.let { parseRrule(it, if (from.allDay) ZoneOffset.UTC else zone) }) }
+    val firstRepeat = remember { from.rrule?.let { parseRrule(it, if (from.allDay) ZoneOffset.UTC else zone) } }
+    var repeat by remember { mutableStateOf(firstRepeat) }
     val reminders = remember { mutableStateListOf<Int>().apply { addAll(from.reminderMinutes.sorted()) } }
     var asking by remember { mutableStateOf<Ask?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -156,11 +164,26 @@ private fun EditorForm(
         start = start, end = end, allDay = allDay,
         rrule = when (val r = repeat) {
             null -> null
+            // A rule is saved exactly as it came (from the calendar, another app or a file) until
+            // the repeat controls change it: rebuilding it could move an UNTIL to the end of that day.
+            firstRepeat if allDay == from.allDay -> from.rrule
             is ParsedRule.Custom -> r.raw // never rewritten unless replaced
             is ParsedRule.Known -> r.rule.toRrule(if (allDay) ZoneOffset.UTC else zone)
         },
         reminderMinutes = reminders.toList(),
+        // The file's zone goes with the file's rule: once the repeat is changed here (its weekdays
+        // and end come from the phone's calendar), the whole event moves to the phone's zone.
+        timeZone = from.timeZone.takeIf { !allDay && repeat != null && repeat == firstRepeat },
     )
+
+    // Other apps and files can send a repeat rule Android's calendar won't take: say so, don't crash.
+    fun trySave(write: () -> Unit): Boolean = try {
+        write()
+        true
+    } catch (_: IllegalArgumentException) {
+        problem = "Couldn't save. Android's calendar didn't accept this event; try changing how it repeats."
+        false
+    }
 
     fun save() {
         if (!end.isAfter(start)) {
@@ -170,8 +193,7 @@ private fun EditorForm(
         if (original != null && repeating) {
             asking = Ask.SAVE_SCOPE
         } else {
-            store.save(edited())
-            onDone()
+            if (trySave { store.save(edited()) }) onDone()
         }
     }
 
@@ -272,9 +294,8 @@ private fun EditorForm(
     val dateWords = Words.shortDate(from.start.toLocalDate())
     when (asking) {
         Ask.SAVE_SCOPE -> SeriesScopeDialog(dateWords, deleting = false, onPick = { scope ->
-            store.save(applyScope(original!!, edited(), from.start, scope), scope, occurrenceBegin)
             asking = null
-            onDone()
+            if (trySave { store.save(applyScope(original!!, edited(), from.start, scope), scope, occurrenceBegin) }) onDone()
         }, onCancel = { asking = null })
         Ask.DELETE_SCOPE -> SeriesScopeDialog(dateWords, deleting = true, onPick = { scope ->
             store.delete(original!!.id!!, scope, occurrenceBegin)

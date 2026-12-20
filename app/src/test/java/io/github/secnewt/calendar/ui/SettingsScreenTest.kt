@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -50,6 +52,23 @@ class SettingsScreenTest {
     @Test fun settingsDark() = composeRule.newtScreenshot("settings-dark", dark = true) { Settings(mapOf(SampleCalendar.MEDICAL to Palettes.tokyoNight[0])) }
     @Test fun settingsLight() = composeRule.newtScreenshot("settings-light", dark = false) { Settings() }
     @Test fun settings200pct() = composeRule.newtScreenshot("settings-200pct", dark = true, fontScale = 2f) { Settings() }
+
+    @Test fun pickingTheNewEventCalendarSavesIt() {
+        var picked: Long? = null
+        show {
+            OnBackground {
+                var current by remember { mutableStateOf<Long?>(null) }
+                SettingsScreen(
+                    SampleCalendar.calendars, ColorMode.THEME_MATCHED, emptyMap(), {}, { _, _ -> }, onBack = {},
+                    defaultCalendar = current, onDefaultCalendar = { current = it; picked = it },
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("Calendar, Church").performScrollTo().performClick()
+        composeRule.onNode(hasText("Personal") and isSelectable()).performClick()
+        assertEquals(SampleCalendar.PERSONAL, picked)
+        composeRule.onNodeWithContentDescription("Calendar, Personal").assertExists()
+    }
 
     @Test fun settingsSwitchesColorMode() {
         show { Settings() }

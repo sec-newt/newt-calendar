@@ -83,6 +83,41 @@ far the change goes:
 To drop a single date (a holiday, say), open that date, tap **Edit**, then
 **⋮ → Skip … only**.
 
+### Which calendar new events go in
+
+New events start in the first calendar that can take them and is shown
+(or, if none is shown, the first that can take them). To pick a different
+one, open **Settings** (**☰** → **Settings**) and choose it under
+**New events go in**. You can still change the calendar on each event before
+saving.
+
+## Adding events from other apps and websites
+
+Newt Calendar can take events from other places. The first time, Android
+asks which app to use: pick **Newt Calendar**, then **Always**, and it's
+your default from then on.
+
+- **"Add to calendar" in another app**: the new event opens already filled
+  in. Check it and tap **Save**. Nothing is saved until you do.
+- **A calendar file (.ics)** from a website, an email or Files: tap it, or
+  share it to Newt Calendar.
+  - One event opens filled in, the same as above.
+  - Several events open a list. Pick the calendar and tap **Add … events**.
+    At most 200 are added at once.
+- The app keeps the title, place, notes, times, all day, how it repeats and
+  reminders. It leaves out cancelled events and one-date changes to a
+  series. Dates removed from a repeating event in the file come back, so
+  skip them again here if needed.
+- Times are shown in your phone's time zone. A repeating event from another
+  time zone keeps repeating at its own local time there, so it still lines up
+  when only one of the places changes its clocks. Changing its title or
+  times here keeps that; changing how it repeats moves it to your phone's
+  zone. A time zone the app doesn't
+  know (some Windows programs write their own names) is read as your phone's.
+- **Subscribing to a calendar** (a `webcal://` link) needs the internet, so
+  it isn't done here. Add the link to **ICSx⁵** (from the makers of DAVx⁵)
+  and the calendar shows up here.
+
 ## Repeating events
 
 Pick **Daily**, **Weekly**, **Monthly** or **Yearly**, then set how often

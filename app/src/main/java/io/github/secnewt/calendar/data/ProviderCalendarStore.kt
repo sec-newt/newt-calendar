@@ -71,7 +71,7 @@ class ProviderCalendarStore(
         val draft = resolver.query(
             ContentUris.withAppendedId(Events.CONTENT_URI, id),
             arrayOf(Events.CALENDAR_ID, Events.TITLE, Events.EVENT_LOCATION, Events.DESCRIPTION,
-                Events.DTSTART, Events.DTEND, Events.DURATION, Events.ALL_DAY, Events.RRULE),
+                Events.DTSTART, Events.DTEND, Events.DURATION, Events.ALL_DAY, Events.RRULE, Events.EVENT_TIMEZONE),
             null, null, null,
         ).orEmpty { c ->
             val allDay = c.getInt(7) == 1
@@ -90,6 +90,8 @@ class ProviderCalendarStore(
                 allDay = allDay,
                 rrule = c.getString(8)?.takeIf { it.isNotBlank() },
                 reminderMinutes = emptyList(),
+                // Kept so a change here doesn't move a series that repeats in another zone.
+                timeZone = if (allDay) null else c.getString(9)?.takeIf { it.isNotBlank() && it != zone().id },
             )
         }.firstOrNull() ?: return null
         return draft.copy(reminderMinutes = reminders(id))
@@ -191,7 +193,7 @@ class ProviderCalendarStore(
         put(Events.EVENT_LOCATION, d.location)
         put(Events.DESCRIPTION, d.notes)
         put(Events.ALL_DAY, if (d.allDay) 1 else 0)
-        put(Events.EVENT_TIMEZONE, if (d.allDay) "UTC" else zone().id)
+        put(Events.EVENT_TIMEZONE, if (d.allDay) "UTC" else d.timeZone ?: zone().id)
         put(Events.DTSTART, start)
         if (d.rrule != null) {
             put(Events.RRULE, d.rrule)

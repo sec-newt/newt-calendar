@@ -46,6 +46,69 @@ class EditorScreenTest {
     @Test fun editorLight() = composeRule.newtScreenshot("editor-light", dark = false) { Editor("Dentist") }
     @Test fun editor200pct() = composeRule.newtScreenshot("editor-200pct", dark = true, fontScale = 2f) { Editor("Dentist") }
 
+    @Test fun prefilledEventSavesWhatWasSentInTheDefaultCalendar() {
+        val sent = io.github.secnewt.calendar.importing.IncomingEvent(
+            "Concert", "Example Hall", "", LocalDateTime.parse("2026-12-28T19:00"), LocalDateTime.parse("2026-12-28T22:00"),
+        )
+        show {
+            OnBackground {
+                EditorScreen(store, null, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now, prefill = sent, defaultCalendarId = SampleCalendar.MOVIES)
+            }
+        }
+        composeRule.onNodeWithText("New event").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Calendar, Movies").assertIsDisplayed()
+        assertTrue(store.saved.isEmpty()) // nothing until Save
+        composeRule.onNodeWithText("Save").performClick()
+        val saved = store.saved.single().draft
+        assertEquals("Concert", saved.title)
+        assertEquals("Example Hall", saved.location)
+        assertEquals(SampleCalendar.MOVIES, saved.calendarId)
+        assertEquals(LocalDateTime.parse("2026-12-28T19:00"), saved.start)
+        assertEquals(1, done)
+    }
+
+    @Test fun incomingRuleIsSavedAsSentUntilChanged() {
+        val sent = io.github.secnewt.calendar.importing.IncomingEvent(
+            "Class", start = LocalDateTime.parse("2026-12-18T19:00"), end = LocalDateTime.parse("2026-12-18T20:00"),
+            rrule = "FREQ=DAILY;UNTIL=20261230T180000Z",
+        )
+        show { OnBackground { EditorScreen(store, null, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now, prefill = sent) } }
+        composeRule.onNodeWithText("Save").performClick()
+        assertEquals("FREQ=DAILY;UNTIL=20261230T180000Z", store.saved.single().draft.rrule)
+    }
+
+    @Test fun titleOnlyEditKeepsTheRuleAsItWas() {
+        store.events[999] = io.github.secnewt.calendar.data.EventDraft(
+            999, SampleCalendar.CHURCH, "Daily class", "", "",
+            LocalDateTime.parse("2026-12-22T09:00"), LocalDateTime.parse("2026-12-22T10:00"), false,
+            "FREQ=DAILY;UNTIL=20261223T140000Z", listOf(15), timeZone = "UTC",
+        )
+        show { OnBackground { EditorScreen(store, 999, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now) } }
+        composeRule.onNodeWithContentDescription("Title").performTextReplacement("Daily class (room 4)")
+        composeRule.onNodeWithText("Save").performClick()
+        val saved = store.saved.single().draft
+        assertEquals("FREQ=DAILY;UNTIL=20261223T140000Z", saved.rrule)
+        assertEquals("UTC", saved.timeZone)
+    }
+
+    @Test fun incomingSeriesKeepsItsZone() {
+        val sent = io.github.secnewt.calendar.importing.IncomingEvent(
+            "Call", start = LocalDateTime.parse("2026-12-18T11:00"), end = LocalDateTime.parse("2026-12-18T12:00"),
+            rrule = "FREQ=WEEKLY", timeZone = "America/Phoenix",
+        )
+        show { OnBackground { EditorScreen(store, null, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now, prefill = sent) } }
+        composeRule.onNodeWithText("Save").performClick()
+        assertEquals("America/Phoenix", store.saved.single().draft.timeZone)
+    }
+
+    @Test fun hugeIntervalFromAnotherAppDoesntCrashTheEditor() {
+        val sent = io.github.secnewt.calendar.importing.IncomingEvent(
+            "Odd", start = LocalDateTime.parse("2026-12-18T19:00"), rrule = "FREQ=YEARLY;INTERVAL=1000000000",
+        )
+        show { OnBackground { EditorScreen(store, null, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now, prefill = sent) } }
+        composeRule.onNodeWithText("New event").assertIsDisplayed()
+    }
+
     @Test fun customRuleUntouchedOnSave() {
         show { Editor("Board games") }
         composeRule.onNodeWithText("Custom rule made in another app", substring = true).performScrollTo().assertIsDisplayed()

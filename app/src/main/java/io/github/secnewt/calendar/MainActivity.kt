@@ -9,17 +9,19 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.secnewt.calendar.colors.ColorMode
 import io.github.secnewt.calendar.colors.ColorPrefs
 import io.github.secnewt.calendar.data.ProviderCalendarStore
-import io.github.secnewt.calendar.nav.Destination
 import io.github.secnewt.calendar.nav.StartPrefs
 import io.github.secnewt.calendar.ui.Tab
 import io.github.secnewt.calendar.nav.route
+import io.github.secnewt.calendar.nav.calendarFile
+import io.github.secnewt.calendar.editor.NewEventPrefs
+import io.github.secnewt.calendar.importing.IncomingModel
+import androidx.lifecycle.ViewModelProvider
 import io.github.secnewt.calendar.ui.CalendarApp
 import io.github.secnewt.ui.NewtLookTheme
 import io.github.secnewt.ui.NewtTheme
@@ -31,12 +33,13 @@ class MainActivity : ComponentActivity() {
     private val store by lazy { ProviderCalendarStore(this) }
     private val colorPrefs by lazy { ColorPrefs(this) }
     private val startPrefs by lazy { StartPrefs(this) }
+    private val newEventPrefs by lazy { NewEventPrefs(this) }
     private var startTab by mutableStateOf(Tab.MONTH)
+    private var defaultCalendar by mutableStateOf<Long?>(null)
 
     private var hasPermission by mutableStateOf(false)
     private var now by mutableLongStateOf(System.currentTimeMillis())
-    private var destination by mutableStateOf<Destination>(Destination.Start)
-    private var destinationKey by mutableIntStateOf(0)
+    private val incoming by lazy { ViewModelProvider(this)[IncomingModel::class.java] }
     private var colorMode by mutableStateOf(ColorMode.THEME_MATCHED)
     private var overrides by mutableStateOf<Map<Long, Int>>(emptyMap())
 
@@ -47,9 +50,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // A fresh start reads the link; after a rotation the app keeps where it was.
-        if (savedInstanceState == null) open(intent) else destinationKey = savedInstanceState.getInt(KEY_DESTINATION)
+        // A fresh start reads the link. After turning the phone the model still has it; after
+        // Android closed the app in the background, the saved key stops the link opening again.
+        if (!incoming.started) {
+            incoming.started = true
+            if (savedInstanceState == null) open(intent) else incoming.key = savedInstanceState.getInt(KEY_DESTINATION)
+        }
         startTab = startPrefs.startTab
+        defaultCalendar = newEventPrefs.calendarId
         colorMode = colorPrefs.mode
         overrides = colorPrefs.overrides()
         setContent {
@@ -72,32 +80,37 @@ class MainActivity : ComponentActivity() {
                         now = now,
                         colorMode = colorMode,
                         overrides = overrides,
-                        destination = destination,
-                        destinationKey = destinationKey,
+                        destination = incoming.destination,
+                        destinationKey = incoming.key,
+                        saver = incoming.saver,
                         onColorMode = { colorPrefs.mode = it; colorMode = it },
                         onOverride = { id, color -> colorPrefs.setOverride(id, color); overrides = colorPrefs.overrides() },
                         startTab = startTab,
                         onStartTab = { startPrefs.startTab = it; startTab = it },
+                        defaultCalendar = defaultCalendar,
+                        onDefaultCalendar = { newEventPrefs.calendarId = it; defaultCalendar = it },
                     )
                 }
             }
         }
     }
 
-    /** A link from another app (newt-home's event or "today") while the app is already open. */
+    /** A link from another app (newt-home's event or "today", "Add to calendar", a file) while the app is already open. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         open(intent)
     }
 
     private fun open(intent: Intent?) {
-        destination = route(intent, ZoneId.systemDefault())
-        destinationKey++
+        val zone = ZoneId.systemDefault()
+        val file = calendarFile(intent, packageName)
+        if (file != null) incoming.read(file, contentResolver, zone) else incoming.show(route(intent, zone))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putInt(KEY_DESTINATION, destinationKey)
+        outState.putInt(KEY_DESTINATION, incoming.key)
     }
 
     override fun onResume() {

@@ -39,6 +39,7 @@ import io.github.secnewt.calendar.colors.needsRing
 import io.github.secnewt.calendar.colors.resolveColors
 import io.github.secnewt.calendar.colors.textOn
 import io.github.secnewt.calendar.data.CalendarInfo
+import io.github.secnewt.calendar.editor.pickCalendar
 import io.github.secnewt.ui.NewtButton
 import io.github.secnewt.ui.NewtChoice
 import kotlin.math.max
@@ -50,7 +51,7 @@ private val ColorMode.label get() = when (this) {
 }
 
 /**
- * Which view the app opens on, and calendar colors: match the theme or keep each calendar's own color, and a pick per calendar
+ * Which view the app opens on, which calendar new events go in, and calendar colors: match the theme or keep each calendar's own color, and a pick per calendar
  * (the theme's colors plus the calendar's original). Picks stay on this phone only.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -64,6 +65,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     startTab: Tab = Tab.MONTH,
     onStartTab: (Tab) -> Unit = {},
+    defaultCalendar: Long? = null,
+    onDefaultCalendar: (Long) -> Unit = {},
 ) {
     val palette = themePalette()
     val resolved = resolveColors(calendars.associate { it.id to it.color }, mode, palette, overrides)
@@ -84,6 +87,16 @@ fun SettingsScreen(
             Modifier.fillMaxWidth(),
             explanation = "The view the app shows when you open it.",
         )
+
+        val writable = calendars.filter { it.writable }
+        if (writable.size > 1) {
+            FieldLabel("New events go in")
+            CalendarField(writable, (pickCalendar(writable, defaultCalendar) ?: writable.first()).id, resolved, onDefaultCalendar)
+            Text(
+                "The calendar a new event starts in, including events added from other apps and files. You can still change it on each event.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
 
         FieldLabel("Calendar colors")
         NewtChoice(

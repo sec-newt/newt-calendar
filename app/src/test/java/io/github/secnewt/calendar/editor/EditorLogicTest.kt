@@ -3,6 +3,7 @@ package io.github.secnewt.calendar.editor
 import io.github.secnewt.calendar.data.CalendarInfo
 import io.github.secnewt.calendar.data.EventDraft
 import io.github.secnewt.calendar.data.SeriesScope
+import io.github.secnewt.calendar.importing.IncomingEvent
 import java.time.DayOfWeek.THURSDAY
 import java.time.DayOfWeek.TUESDAY
 import java.time.LocalDate
@@ -46,6 +47,37 @@ class EditorLogicTest {
 
     @Test fun noWritableCalendarMeansNoDraft() =
         assertNull(newDraft(LocalDate.parse("2026-12-17"), listOf(CalendarInfo(1, "Birthdays", 0, false, true)), t("2026-12-17T13:20")))
+
+    private val three = listOf(
+        CalendarInfo(1, "Birthdays", 0, writable = false, visible = true),
+        CalendarInfo(2, "Personal", 0, writable = true, visible = true),
+        CalendarInfo(3, "Church", 0, writable = true, visible = true),
+    )
+
+    @Test fun newDraftUsesThePickedCalendar() {
+        assertEquals(3L, newDraft(LocalDate.parse("2026-12-22"), three, t("2026-12-17T13:20"), preferred = 3)!!.calendarId)
+        // A read-only or deleted pick falls back to the first one that can take events.
+        assertEquals(2L, newDraft(LocalDate.parse("2026-12-22"), three, t("2026-12-17T13:20"), preferred = 1)!!.calendarId)
+        assertEquals(2L, newDraft(LocalDate.parse("2026-12-22"), three, t("2026-12-17T13:20"), preferred = 99)!!.calendarId)
+    }
+
+    @Test fun draftFromKeepsWhatWasSent() {
+        val d = draftFrom(
+            IncomingEvent("Concert", "Example Hall", "Row F", t("2026-12-28T19:00"), t("2026-12-28T22:00"), false, "FREQ=YEARLY", listOf(60)),
+            three, t("2026-12-17T13:20"), preferred = 3,
+        )!!
+        assertEquals(EventDraft(null, 3, "Concert", "Example Hall", "Row F", t("2026-12-28T19:00"), t("2026-12-28T22:00"), false, "FREQ=YEARLY", listOf(60)), d)
+    }
+
+    @Test fun draftFromFillsMissingTimes() {
+        val blank = draftFrom(IncomingEvent(title = "Call back"), three, t("2026-12-17T13:20"))!!
+        assertEquals(t("2026-12-17T14:00"), blank.start)
+        assertEquals(t("2026-12-17T15:00"), blank.end)
+        assertEquals(listOf(DEFAULT_REMINDER), blank.reminderMinutes)
+        val allDay = draftFrom(IncomingEvent(allDay = true), three, t("2026-12-17T13:20"))!!
+        assertEquals(t("2026-12-17T00:00"), allDay.start)
+        assertEquals(t("2026-12-18T00:00"), allDay.end)
+    }
 
     @Test fun positionsAreEveryOrdinalWithEveryDayInOrder() =
         assertEquals(
