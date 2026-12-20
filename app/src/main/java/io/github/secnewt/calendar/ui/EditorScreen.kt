@@ -171,8 +171,9 @@ private fun EditorForm(
             is ParsedRule.Known -> r.rule.toRrule(if (allDay) ZoneOffset.UTC else zone)
         },
         reminderMinutes = reminders.toList(),
-        // A file's zone only matters while it still repeats at a set time.
-        timeZone = from.timeZone.takeIf { !allDay && repeat != null },
+        // The file's zone goes with the file's rule: once the repeat is changed here (its weekdays
+        // and end come from the phone's calendar), the whole event moves to the phone's zone.
+        timeZone = from.timeZone.takeIf { !allDay && repeat != null && repeat == firstRepeat },
     )
 
     // Other apps and files can send a repeat rule Android's calendar won't take: say so, don't crash.
