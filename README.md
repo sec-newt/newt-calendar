@@ -110,8 +110,9 @@ your default from then on.
   skip them again here if needed.
 - Times are shown in your phone's time zone. A repeating event from another
   time zone keeps repeating at its own local time there, so it still lines up
-  when only one of the places changes its clocks. (If you later change that
-  event here, it switches to your phone's zone.) A time zone the app doesn't
+  when only one of the places changes its clocks. Changing its title or
+  times here keeps that; changing how it repeats moves it to your phone's
+  zone. A time zone the app doesn't
   know (some Windows programs write their own names) is read as your phone's.
 - **Subscribing to a calendar** (a `webcal://` link) needs the internet, so
   it isn't done here. Add the link to **ICSx⁵** (from the makers of DAVx⁵)

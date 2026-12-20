@@ -148,7 +148,7 @@ private fun toEvent(p: Map<String, Prop>, alarms: List<Map<String, Prop>>, zone:
         rrule = p["RRULE"]?.value?.trim()?.removePrefix("RRULE:")?.takeIf { it.isNotEmpty() },
         // None in the file, or none this app can use (a fixed clock time, after the end): the usual one.
         reminders = reminders.ifEmpty { null },
-        timeZone = dtStart.params["TZID"]?.let(::zoneOf)
+        timeZone = sourceZone(dtStart)
             ?.takeIf { p.containsKey("RRULE") && !allDay && it.normalized() != zone.normalized() }?.id,
     )
 }
@@ -169,6 +169,12 @@ private fun parseTime(p: Prop, zone: ZoneId): Pair<LocalDateTime, Boolean>? {
     } catch (_: DateTimeParseException) {
         null
     }
+}
+
+/** The zone DTSTART was written in: its TZID, UTC for a time ending in Z, or null (floating, unknown). */
+private fun sourceZone(p: Prop): ZoneId? = when {
+    p.value.trim().endsWith("Z", true) -> ZoneId.of("UTC") // "UTC", not "Z": the id Android's calendar knows
+    else -> p.params["TZID"]?.let(::zoneOf)
 }
 
 /** A TZID's zone, or null for one Java doesn't know (Windows names); the phone's zone is used then. */

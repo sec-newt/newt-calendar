@@ -45,6 +45,8 @@ class IcsTest {
         // A single event, or one already in the phone's zone, needs no zone of its own.
         assertNull(parseIcs(cal("BEGIN:VEVENT", "DTSTART;TZID=America/Phoenix:20261222T100000", "END:VEVENT"), chicago).events.single().timeZone)
         assertNull(parseIcs(cal("BEGIN:VEVENT", "DTSTART;TZID=America/Chicago:20261222T100000", "RRULE:FREQ=DAILY", "END:VEVENT"), chicago).events.single().timeZone)
+        // A series written in UTC (Z) repeats in UTC, as the file says.
+        assertEquals("UTC", parseIcs(cal("BEGIN:VEVENT", "DTSTART:20261222T150000Z", "RRULE:FREQ=WEEKLY", "END:VEVENT"), chicago).events.single().timeZone)
     }
 
     @Test fun unknownTzidAndFloatingTimesUseThePhonesZone() {
