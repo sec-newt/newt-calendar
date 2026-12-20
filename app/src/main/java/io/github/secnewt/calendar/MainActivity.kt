@@ -20,6 +20,12 @@ import io.github.secnewt.calendar.nav.Destination
 import io.github.secnewt.calendar.nav.StartPrefs
 import io.github.secnewt.calendar.ui.Tab
 import io.github.secnewt.calendar.nav.route
+import io.github.secnewt.calendar.nav.calendarFile
+import io.github.secnewt.calendar.editor.NewEventPrefs
+import io.github.secnewt.calendar.importing.IcsImport
+import io.github.secnewt.calendar.importing.parseIcs
+import android.net.Uri
+import kotlin.concurrent.thread
 import io.github.secnewt.calendar.ui.CalendarApp
 import io.github.secnewt.ui.NewtLookTheme
 import io.github.secnewt.ui.NewtTheme
@@ -31,7 +37,9 @@ class MainActivity : ComponentActivity() {
     private val store by lazy { ProviderCalendarStore(this) }
     private val colorPrefs by lazy { ColorPrefs(this) }
     private val startPrefs by lazy { StartPrefs(this) }
+    private val newEventPrefs by lazy { NewEventPrefs(this) }
     private var startTab by mutableStateOf(Tab.MONTH)
+    private var defaultCalendar by mutableStateOf<Long?>(null)
 
     private var hasPermission by mutableStateOf(false)
     private var now by mutableLongStateOf(System.currentTimeMillis())
@@ -50,6 +58,7 @@ class MainActivity : ComponentActivity() {
         // A fresh start reads the link; after a rotation the app keeps where it was.
         if (savedInstanceState == null) open(intent) else destinationKey = savedInstanceState.getInt(KEY_DESTINATION)
         startTab = startPrefs.startTab
+        defaultCalendar = newEventPrefs.calendarId
         colorMode = colorPrefs.mode
         overrides = colorPrefs.overrides()
         setContent {
@@ -78,21 +87,54 @@ class MainActivity : ComponentActivity() {
                         onOverride = { id, color -> colorPrefs.setOverride(id, color); overrides = colorPrefs.overrides() },
                         startTab = startTab,
                         onStartTab = { startPrefs.startTab = it; startTab = it },
+                        defaultCalendar = defaultCalendar,
+                        onDefaultCalendar = { newEventPrefs.calendarId = it; defaultCalendar = it },
                     )
                 }
             }
         }
     }
 
-    /** A link from another app (newt-home's event or "today") while the app is already open. */
+    /** A link from another app (newt-home's event or "today", "Add to calendar", a file) while the app is already open. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         open(intent)
     }
 
     private fun open(intent: Intent?) {
-        destination = route(intent, ZoneId.systemDefault())
+        val file = calendarFile(intent, packageName)
+        if (file == null) {
+            show(route(intent, ZoneId.systemDefault()))
+            return
+        }
+        // Another app's file can be slow to read (a download, a cloud folder): off the main thread.
+        val zone = ZoneId.systemDefault()
+        thread(name = "read-ics") {
+            val read = readCalendarFile(file, zone)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                show(if (read.events.size == 1 && read.problem == null) Destination.New(read.events.single()) else Destination.Import(read))
+            }
+        }
+    }
+
+    private fun show(to: Destination) {
+        destination = to
         destinationKey++
+    }
+
+    /** The events in a calendar file another app handed over; a plain problem if it can't be read. */
+    private fun readCalendarFile(uri: Uri, zone: ZoneId): IcsImport = try {
+        val bytes = contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_FILE_BYTES + 1) }
+        when {
+            bytes == null -> IcsImport(emptyList(), "Couldn't open that file.")
+            bytes.size > MAX_FILE_BYTES -> IcsImport(emptyList(), "That file is too big to be one calendar invite.")
+            else -> parseIcs(bytes.toString(Charsets.UTF_8), zone)
+        }
+    } catch (_: Exception) {
+        // A file gone, a permission taken back, a provider that throws: all the same to the person.
+        IcsImport(emptyList(), "Couldn't open that file.")
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -111,5 +153,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val KEY_DESTINATION = "destination_key"
+        /** A real invite is a few KB; this leaves room for a big series and keeps saved state small. */
+        const val MAX_FILE_BYTES = 512 * 1024
     }
 }

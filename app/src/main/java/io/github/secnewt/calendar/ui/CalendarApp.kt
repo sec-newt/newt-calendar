@@ -23,6 +23,8 @@ import io.github.secnewt.calendar.colors.resolveColors
 import io.github.secnewt.calendar.data.CalendarStore
 import io.github.secnewt.calendar.data.EventDraft
 import io.github.secnewt.calendar.data.Occurrence
+import io.github.secnewt.calendar.importing.IcsImport
+import io.github.secnewt.calendar.importing.IncomingEvent
 import io.github.secnewt.calendar.nav.Destination
 import io.github.secnewt.ui.newtContainerColor
 import java.time.LocalDate
@@ -49,6 +51,8 @@ fun CalendarApp(
     onOverride: (Long, Int?) -> Unit = { _, _ -> },
     startTab: Tab = Tab.MONTH,
     onStartTab: (Tab) -> Unit = {},
+    defaultCalendar: Long? = null,
+    onDefaultCalendar: (Long) -> Unit = {},
 ) {
     if (!hasPermission) {
         PermissionScreen(onAskPermission)
@@ -66,12 +70,16 @@ fun CalendarApp(
     var editDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var duplicating by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    // What another app or a calendar file sent: the new event's details, or a file's list to add.
+    var prefill by rememberSaveable { mutableStateOf<IncomingEvent?>(null) }
+    var importing by rememberSaveable { mutableStateOf<IcsImport?>(null) }
 
     // Each link is applied once: turning the phone or coming back to the app keeps where you were.
     var appliedKey by rememberSaveable { mutableIntStateOf(-1) }
     LaunchedEffect(destinationKey) {
         if (destinationKey == appliedKey) return@LaunchedEffect
         appliedKey = destinationKey
+        importing = null
         when (destination) {
             Destination.Start -> {
                 tab = startTab
@@ -92,6 +100,25 @@ fun CalendarApp(
                 openId = destination.id
                 openBegin = destination.begin
             }
+            is Destination.New -> {
+                settings = false
+                editId = null; editBegin = null; editDate = null; duplicating = false
+                prefill = destination.event
+                editing = true
+            }
+            is Destination.Edit -> {
+                settings = false
+                // Gone or read-only: just the views. Otherwise the editor on the whole event.
+                if (store.event(destination.id) != null) {
+                    editId = destination.id; editBegin = null; editDate = null; duplicating = false; prefill = null
+                    editing = true
+                }
+            }
+            is Destination.Import -> {
+                settings = false
+                editing = false
+                importing = destination.file
+            }
         }
     }
 
@@ -102,18 +129,19 @@ fun CalendarApp(
     }
 
     val onNewEvent = { date: LocalDate ->
-        editId = null; editBegin = null; editDate = date; duplicating = false; editing = true
+        prefill = null; editId = null; editBegin = null; editDate = date; duplicating = false; editing = true
     }
     val onEdit = { event: EventDraft, begin: Long? ->
-        editId = event.id; editBegin = begin; editDate = null; duplicating = false; editing = true
+        prefill = null; editId = event.id; editBegin = begin; editDate = null; duplicating = false; editing = true
     }
     val onDuplicate = { event: EventDraft, begin: Long? ->
-        editId = event.id; editBegin = begin; editDate = null; duplicating = true; editing = true
+        prefill = null; editId = event.id; editBegin = begin; editDate = null; duplicating = true; editing = true
     }
 
     if (editing) {
         val close = {
             editing = false
+            prefill = null
             // A deleted event, or one date of a series that became its own event: back to the views.
             // A copy leaves the event it came from as it was, so its details stay open.
             val shown = openId
@@ -122,7 +150,32 @@ fun CalendarApp(
         BackHandler { close() }
         Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                EditorScreen(store, editId, editBegin, editDate, close, colors, zone, java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), duplicating)
+                EditorScreen(
+                    store, editId, editBegin, editDate, close, colors, zone,
+                    java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), duplicating,
+                    prefill = prefill, defaultCalendarId = defaultCalendar,
+                )
+            }
+        }
+        return
+    }
+
+    val file = importing
+    if (file != null) {
+        BackHandler { importing = null }
+        Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
+            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+                ImportScreen(
+                    store, file, colors, java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), defaultCalendar,
+                    onBack = { importing = null },
+                    onAdded = { day ->
+                        importing = null
+                        openId = null
+                        tab = Tab.MONTH
+                        focus = day
+                        monthVersion++
+                    },
+                )
             }
         }
         return
@@ -132,7 +185,10 @@ fun CalendarApp(
         BackHandler { settings = false }
         Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                SettingsScreen(calendars, colorMode, overrides, onColorMode, onOverride, onBack = { settings = false }, startTab = startTab, onStartTab = onStartTab)
+                SettingsScreen(
+                    calendars, colorMode, overrides, onColorMode, onOverride, onBack = { settings = false }, startTab = startTab, onStartTab = onStartTab,
+                    defaultCalendar = defaultCalendar, onDefaultCalendar = onDefaultCalendar,
+                )
             }
         }
         return

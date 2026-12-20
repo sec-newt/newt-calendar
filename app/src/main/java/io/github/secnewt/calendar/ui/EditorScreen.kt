@@ -37,6 +37,8 @@ import io.github.secnewt.calendar.data.EventDraft
 import io.github.secnewt.calendar.data.SeriesScope
 import io.github.secnewt.calendar.editor.REMINDER_CHOICES
 import io.github.secnewt.calendar.editor.applyScope
+import io.github.secnewt.calendar.editor.draftFrom
+import io.github.secnewt.calendar.importing.IncomingEvent
 import io.github.secnewt.calendar.editor.newDraft
 import io.github.secnewt.calendar.repeat.ParsedRule
 import io.github.secnewt.calendar.repeat.parseRrule
@@ -57,6 +59,8 @@ import java.time.ZoneOffset
  * For one date of a repeating event ([occurrenceBegin]), it shows that date's times and asks
  * which dates a change applies to; "Skip this date" removes just that one. With [duplicate],
  * it starts a new event filled in from [eventId] (the date opened, for a repeating one).
+ * With [prefill], a new event starts from what another app or a calendar file sent. New
+ * events go in [defaultCalendarId] when it can take them.
  */
 @Composable
 fun EditorScreen(
@@ -69,6 +73,8 @@ fun EditorScreen(
     zone: ZoneId = ZoneId.systemDefault(),
     now: LocalDateTime = LocalDateTime.now(zone),
     duplicate: Boolean = false,
+    prefill: IncomingEvent? = null,
+    defaultCalendarId: Long? = null,
 ) {
     val source = remember(eventId) { eventId?.let(store::event) }
     // A copy is a new event: nothing in the editor points back at the one it came from.
@@ -76,10 +82,11 @@ fun EditorScreen(
     val calendars = remember { store.calendars().filter { it.writable } }
     val repeating = original?.rrule != null && occurrenceBegin != null
     // What the editor starts from: a copy, the opened date of a series, the event itself, or a new one.
-    val startDraft = remember(source) {
+    val startDraft = remember(source, prefill) {
         when {
             duplicate && source != null -> copyOf(source, occurrenceBegin, calendars, zone)
-            original == null -> newDraft(initialDate ?: now.toLocalDate(), calendars, now)
+            original == null && prefill != null -> draftFrom(prefill, calendars, now, defaultCalendarId)
+            original == null -> newDraft(initialDate ?: now.toLocalDate(), calendars, now, defaultCalendarId)
             repeating -> {
                 val (b, e) = shownTimes(original, occurrenceBegin, zone)
                 val z = if (original.allDay) ZoneOffset.UTC else zone

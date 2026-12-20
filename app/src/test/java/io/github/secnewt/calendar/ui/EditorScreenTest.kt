@@ -46,6 +46,27 @@ class EditorScreenTest {
     @Test fun editorLight() = composeRule.newtScreenshot("editor-light", dark = false) { Editor("Dentist") }
     @Test fun editor200pct() = composeRule.newtScreenshot("editor-200pct", dark = true, fontScale = 2f) { Editor("Dentist") }
 
+    @Test fun prefilledEventSavesWhatWasSentInTheDefaultCalendar() {
+        val sent = io.github.secnewt.calendar.importing.IncomingEvent(
+            "Concert", "Example Hall", "", LocalDateTime.parse("2026-12-28T19:00"), LocalDateTime.parse("2026-12-28T22:00"),
+        )
+        show {
+            OnBackground {
+                EditorScreen(store, null, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now, prefill = sent, defaultCalendarId = SampleCalendar.MOVIES)
+            }
+        }
+        composeRule.onNodeWithText("New event").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Calendar, Movies").assertIsDisplayed()
+        assertTrue(store.saved.isEmpty()) // nothing until Save
+        composeRule.onNodeWithText("Save").performClick()
+        val saved = store.saved.single().draft
+        assertEquals("Concert", saved.title)
+        assertEquals("Example Hall", saved.location)
+        assertEquals(SampleCalendar.MOVIES, saved.calendarId)
+        assertEquals(LocalDateTime.parse("2026-12-28T19:00"), saved.start)
+        assertEquals(1, done)
+    }
+
     @Test fun customRuleUntouchedOnSave() {
         show { Editor("Board games") }
         composeRule.onNodeWithText("Custom rule made in another app", substring = true).performScrollTo().assertIsDisplayed()
