@@ -191,7 +191,7 @@ class ProviderCalendarStore(
         put(Events.EVENT_LOCATION, d.location)
         put(Events.DESCRIPTION, d.notes)
         put(Events.ALL_DAY, if (d.allDay) 1 else 0)
-        put(Events.EVENT_TIMEZONE, if (d.allDay) "UTC" else zone().id)
+        put(Events.EVENT_TIMEZONE, if (d.allDay) "UTC" else d.timeZone ?: zone().id)
         put(Events.DTSTART, start)
         if (d.rrule != null) {
             put(Events.RRULE, d.rrule)

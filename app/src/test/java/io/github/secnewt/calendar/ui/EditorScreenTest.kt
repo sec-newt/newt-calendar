@@ -77,6 +77,16 @@ class EditorScreenTest {
         assertEquals("FREQ=DAILY;UNTIL=20261230T180000Z", store.saved.single().draft.rrule)
     }
 
+    @Test fun incomingSeriesKeepsItsZone() {
+        val sent = io.github.secnewt.calendar.importing.IncomingEvent(
+            "Call", start = LocalDateTime.parse("2026-12-18T11:00"), end = LocalDateTime.parse("2026-12-18T12:00"),
+            rrule = "FREQ=WEEKLY", timeZone = "America/Phoenix",
+        )
+        show { OnBackground { EditorScreen(store, null, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now, prefill = sent) } }
+        composeRule.onNodeWithText("Save").performClick()
+        assertEquals("America/Phoenix", store.saved.single().draft.timeZone)
+    }
+
     @Test fun hugeIntervalFromAnotherAppDoesntCrashTheEditor() {
         val sent = io.github.secnewt.calendar.importing.IncomingEvent(
             "Odd", start = LocalDateTime.parse("2026-12-18T19:00"), rrule = "FREQ=YEARLY;INTERVAL=1000000000",

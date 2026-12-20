@@ -21,6 +21,12 @@ data class IncomingEvent(
     val allDay: Boolean = false,
     val rrule: String? = null,
     val reminders: List<Int>? = null,
+    /**
+     * The zone a repeating event's times were written in, when it isn't the phone's. Android
+     * repeats an event in its own zone, so a weekly 10:00 in New York stays 10:00 there when
+     * only one of the two zones changes its clocks (Arizona, Hawaii, Europe).
+     */
+    val timeZone: String? = null,
 ) : Serializable
 
 /** What came out of a calendar file: its events, or a plain sentence saying why there are none. */

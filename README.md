@@ -108,8 +108,11 @@ your default from then on.
   reminders. It leaves out cancelled events and one-date changes to a
   series. Dates removed from a repeating event in the file come back, so
   skip them again here if needed.
-- Times come out in your phone's time zone. A time zone the app doesn't know
-  (some Windows programs write their own names) is read as your phone's.
+- Times are shown in your phone's time zone. A repeating event from another
+  time zone keeps repeating at its own local time there, so it still lines up
+  when only one of the places changes its clocks. (If you later change that
+  event here, it switches to your phone's zone.) A time zone the app doesn't
+  know (some Windows programs write their own names) is read as your phone's.
 - **Subscribing to a calendar** (a `webcal://` link) needs the internet, so
   it isn't done here. Add the link to **ICSx⁵** (from the makers of DAVx⁵)
   and the calendar shows up here.

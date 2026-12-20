@@ -148,6 +148,8 @@ private fun toEvent(p: Map<String, Prop>, alarms: List<Map<String, Prop>>, zone:
         rrule = p["RRULE"]?.value?.trim()?.removePrefix("RRULE:")?.takeIf { it.isNotEmpty() },
         // None in the file, or none this app can use (a fixed clock time, after the end): the usual one.
         reminders = reminders.ifEmpty { null },
+        timeZone = dtStart.params["TZID"]?.let(::zoneOf)
+            ?.takeIf { p.containsKey("RRULE") && !allDay && it.normalized() != zone.normalized() }?.id,
     )
 }
 

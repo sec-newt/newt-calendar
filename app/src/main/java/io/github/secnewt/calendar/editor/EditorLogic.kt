@@ -61,6 +61,7 @@ fun draftFrom(incoming: IncomingEvent, calendars: List<CalendarInfo>, now: Local
         title = incoming.title, location = incoming.location, notes = incoming.notes,
         start = start, end = end, allDay = incoming.allDay, rrule = incoming.rrule,
         reminderMinutes = incoming.reminders ?: base.reminderMinutes,
+        timeZone = incoming.timeZone,
     )
 }
 

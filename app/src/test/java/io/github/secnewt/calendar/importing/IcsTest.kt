@@ -36,6 +36,17 @@ class IcsTest {
         assertEquals(t("2026-12-22T10:30"), e.end)
     }
 
+    @Test fun repeatingEventKeepsItsOwnZone() {
+        val phoenix = parseIcs(cal(
+            "BEGIN:VEVENT", "DTSTART;TZID=America/Phoenix:20261222T100000", "RRULE:FREQ=WEEKLY", "END:VEVENT",
+        ), chicago).events.single()
+        assertEquals("America/Phoenix", phoenix.timeZone)
+        assertEquals(t("2026-12-22T11:00"), phoenix.start) // still shown in the phone's time
+        // A single event, or one already in the phone's zone, needs no zone of its own.
+        assertNull(parseIcs(cal("BEGIN:VEVENT", "DTSTART;TZID=America/Phoenix:20261222T100000", "END:VEVENT"), chicago).events.single().timeZone)
+        assertNull(parseIcs(cal("BEGIN:VEVENT", "DTSTART;TZID=America/Chicago:20261222T100000", "RRULE:FREQ=DAILY", "END:VEVENT"), chicago).events.single().timeZone)
+    }
+
     @Test fun unknownTzidAndFloatingTimesUseThePhonesZone() {
         val e = parseIcs(cal("BEGIN:VEVENT", "DTSTART;TZID=\"Central Standard Time\":20261222T100000", "END:VEVENT"), chicago).events.single()
         assertEquals(t("2026-12-22T10:00"), e.start)
