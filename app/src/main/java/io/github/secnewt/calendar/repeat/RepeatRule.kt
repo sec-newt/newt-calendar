@@ -162,7 +162,15 @@ fun RepeatRule.occurrences(start: LocalDateTime, zone: ZoneId, from: LocalDate, 
     val time: LocalTime = start.toLocalTime()
     // A rule that never matches (a 5th Wednesday every 12 months from a short month) must still stop.
     for (period in 0 until MAX_PERIODS) {
-        for (date in datesInPeriod(start.toLocalDate(), period.toLong())) {
+        // A huge INTERVAL from another app or a file runs past the last year Java knows: stop there.
+        val dates = try {
+            datesInPeriod(start.toLocalDate(), period.toLong())
+        } catch (_: java.time.DateTimeException) {
+            return out
+        } catch (_: ArithmeticException) {
+            return out
+        }
+        for (date in dates) {
             if (date < start.toLocalDate()) continue
             if (end is End.Until && date > end.date) return out
             seen++

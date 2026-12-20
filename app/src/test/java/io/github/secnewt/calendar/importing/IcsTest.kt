@@ -82,6 +82,14 @@ class IcsTest {
         ), chicago).events.map { it.title },
     )
 
+    @Test fun unreadableDurationDropsTheEventInsteadOfGuessing() = assertEquals(
+        listOf("ok"),
+        parseIcs(cal(
+            "BEGIN:VEVENT", "SUMMARY:bad", "DTSTART:20261222T150000Z", "DURATION:P99999999999999999D", "END:VEVENT",
+            "BEGIN:VEVENT", "SUMMARY:ok", "DTSTART:20261222T150000Z", "END:VEVENT",
+        ), chicago).events.map { it.title },
+    )
+
     @Test fun cancelledAndChangedDatesAreSkipped() {
         val got = parseIcs(cal(
             "BEGIN:VEVENT", "DTSTART:20261222T150000Z", "STATUS:CANCELLED", "END:VEVENT",

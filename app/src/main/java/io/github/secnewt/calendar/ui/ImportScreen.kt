@@ -52,34 +52,42 @@ fun ImportScreen(
     now: LocalDateTime,
     defaultCalendarId: Long?,
     saver: BatchSaver,
+    session: Int = 0,
     onBack: () -> Unit,
     onAdded: (LocalDate) -> Unit,
 ) {
     val calendars = remember { store.calendars().filter { it.writable } }
     var calendarId by rememberSaveable { mutableStateOf(pickCalendar(calendars, defaultCalendarId)?.id) }
-    var problem by remember { mutableStateOf(file.problem) }
-    val adding = saver.running
+    // The pick only counts while that calendar can still take events; never swap in another one silently.
+    val target = calendarId?.takeIf { id -> calendars.any { it.id == id } }
+    var problem by rememberSaveable { mutableStateOf(file.problem) }
+    val adding = saver.running && saver.runningSession == session
     val events = file.events
     val count = Words.events(events.size)
 
-    // The run may have finished while the screen was being rebuilt (the phone turned): handle it once.
-    val result = saver.result
-    LaunchedEffect(result) {
-        if (result == null) return@LaunchedEffect
+    // The run may have finished while the screen was being rebuilt (the phone turned): handle it
+    // once, and only here, in the import that started it.
+    val done = saver.done
+    LaunchedEffect(done) {
+        if (done == null || done.session != session) return@LaunchedEffect
         saver.consume()
-        result.onSuccess(onAdded).onFailure {
+        done.result.onSuccess(onAdded).onFailure {
             problem = "Couldn't add the events. Some of them may have been added; check the calendar before trying again."
         }
     }
 
     fun add() {
-        val target = calendarId ?: return
-        saver.start(store, events.mapNotNull { draftFrom(it, calendars, now, target) })
+        if (target == null) {
+            problem = "Pick a calendar first."
+            return
+        }
+        saver.start(session, store, events.mapNotNull { draftFrom(it, calendars, now, target) })
     }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Cancel, don't add", onBack)
+            // Leaving while adding doesn't stop it, so the button says so.
+            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, if (adding) "Back to the calendar, adding carries on" else "Cancel, don't add", onBack)
             Text("Add from file", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
         Column(
@@ -91,14 +99,14 @@ fun ImportScreen(
                 NewtButton("Back to the calendar", onBack, Modifier.fillMaxWidth())
                 return@Column
             }
-            if (calendarId == null) {
+            if (calendars.isEmpty()) {
                 Text("None of your calendars can take new events. Add one in DAVx⁵ first.", style = MaterialTheme.typography.titleLarge)
                 return@Column
             }
             Text("This file has $count.", style = MaterialTheme.typography.titleLarge)
 
             FieldLabel("Calendar")
-            CalendarField(calendars, calendarId!!, colors) { calendarId = it }
+            CalendarField(calendars, target ?: -1L, colors) { calendarId = it; if (problem == "Pick a calendar first.") problem = file.problem }
 
             NewtPrimaryButton(if (adding) "Adding…" else "Add $count", ::add, Modifier.fillMaxWidth())
 

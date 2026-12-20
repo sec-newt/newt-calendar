@@ -34,15 +34,22 @@ class IncomingModel : ViewModel() {
     var started = false
     val saver = BatchSaver(viewModelScope)
 
+    /** Bumped by every link and every file read, so a slow read that was overtaken is dropped. */
+    private var latest = 0
+
     fun show(to: Destination) {
+        latest++
         destination = to
         key++
     }
 
     /** Reads a calendar file off the main thread, then shows its one event or its list. */
     fun read(uri: Uri, resolver: ContentResolver, zone: ZoneId) {
+        val asked = ++latest
         viewModelScope.launch {
             val file = withContext(Dispatchers.IO) { readCalendarFile(resolver, uri, zone) }
+            // Something else came in while this file was read (another link, another file): it wins.
+            if (latest != asked) return@launch
             show(if (file.events.size == 1 && file.problem == null) Destination.New(file.events.single()) else Destination.Import(file))
         }
     }
@@ -63,18 +70,26 @@ fun readCalendarFile(resolver: ContentResolver, uri: Uri, zone: ZoneId): IcsImpo
 
 /**
  * Saves a file's events off the main thread, one run at a time. [running] stays true until
- * it ends, even if the screen is rebuilt, so "Add" can't be tapped twice. [result] is the
- * first event's day, or the failure; the screen clears it with [consume].
+ * it ends, even if the screen is rebuilt, so "Add" can't be tapped twice. [done] holds the
+ * first event's day, or the failure, for the import that started it; that screen clears it
+ * with [consume].
  */
 class BatchSaver(private val scope: CoroutineScope) {
+    /** What a run ended with, for the import ([session]) that started it. */
+    data class Done(val session: Int, val result: Result<LocalDate>)
+
     var running by mutableStateOf(false)
         private set
-    var result by mutableStateOf<Result<LocalDate>?>(null)
+    /** The import that started the run going now, so only its screen shows "Adding…". */
+    var runningSession by mutableIntStateOf(-1)
+        private set
+    var done by mutableStateOf<Done?>(null)
         private set
 
-    fun start(store: CalendarStore, drafts: List<EventDraft>) {
+    fun start(session: Int, store: CalendarStore, drafts: List<EventDraft>) {
         if (running || drafts.isEmpty()) return
         running = true
+        runningSession = session
         scope.launch {
             val r = withContext(Dispatchers.IO) {
                 runCatching {
@@ -83,11 +98,11 @@ class BatchSaver(private val scope: CoroutineScope) {
                 }
             }
             running = false
-            result = r
+            done = Done(session, r)
         }
     }
 
     fun consume() {
-        result = null
+        done = null
     }
 }

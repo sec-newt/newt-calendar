@@ -85,8 +85,9 @@ To drop a single date (a holiday, say), open that date, tap **Edit**, then
 
 ### Which calendar new events go in
 
-New events start in the first calendar that can take them. To pick a
-different one, open **Settings** (**☰** → **Settings**) and choose it under
+New events start in the first calendar that can take them and is shown
+(or, if none is shown, the first that can take them). To pick a different
+one, open **Settings** (**☰** → **Settings**) and choose it under
 **New events go in**. You can still change the calendar on each event before
 saving.
 

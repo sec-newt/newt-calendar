@@ -143,7 +143,8 @@ private fun EditorForm(
     var allDay by remember { mutableStateOf(from.allDay) }
     var start by remember { mutableStateOf(from.start) }
     var end by remember { mutableStateOf(from.end) }
-    var repeat by remember { mutableStateOf(from.rrule?.let { parseRrule(it, if (from.allDay) ZoneOffset.UTC else zone) }) }
+    val firstRepeat = remember { from.rrule?.let { parseRrule(it, if (from.allDay) ZoneOffset.UTC else zone) } }
+    var repeat by remember { mutableStateOf(firstRepeat) }
     val reminders = remember { mutableStateListOf<Int>().apply { addAll(from.reminderMinutes.sorted()) } }
     var asking by remember { mutableStateOf<Ask?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -163,6 +164,9 @@ private fun EditorForm(
         start = start, end = end, allDay = allDay,
         rrule = when (val r = repeat) {
             null -> null
+            // A new event's rule from another app or a file is saved exactly as sent until the
+            // repeat controls change it (rebuilding it could move an UNTIL to the end of that day).
+            firstRepeat if original == null && allDay == from.allDay -> from.rrule
             is ParsedRule.Custom -> r.raw // never rewritten unless replaced
             is ParsedRule.Known -> r.rule.toRrule(if (allDay) ZoneOffset.UTC else zone)
         },

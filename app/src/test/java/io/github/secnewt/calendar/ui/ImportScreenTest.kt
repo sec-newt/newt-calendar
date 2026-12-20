@@ -68,6 +68,29 @@ class ImportScreenTest {
         assertEquals(LocalDate.parse("2026-12-24"), added) // opens on the earliest one
     }
 
+    @Test fun anotherImportsResultIsLeftAlone() {
+        lateinit var saver: io.github.secnewt.calendar.importing.BatchSaver
+        composeRule.setContent {
+            NewtTheme(darkTheme = true) {
+                OnBackground {
+                    val scope = androidx.compose.runtime.rememberCoroutineScope()
+                    saver = androidx.compose.runtime.remember { io.github.secnewt.calendar.importing.BatchSaver(scope) }
+                    ImportScreen(store, file, sampleColors(), now, SampleCalendar.CHURCH, saver, session = 2, onBack = { back++ }, onAdded = { added = it })
+                }
+            }
+        }
+        // An earlier file (session 1) finishes while this one (session 2) is open.
+        composeRule.runOnIdle { saver.start(1, store, listOf(store.saved.size.let { draft() })) }
+        composeRule.waitUntil(5_000) { saver.done != null }
+        composeRule.waitForIdle()
+        assertEquals(null, added)
+        assertEquals(1, saver.done?.session)
+    }
+
+    private fun draft() = io.github.secnewt.calendar.data.EventDraft(
+        null, SampleCalendar.CHURCH, "Earlier file", "", "", t("2026-12-30T10:00"), t("2026-12-30T11:00"), false, null, emptyList(),
+    )
+
     @Test fun nothingToAddOffersAWayBack() {
         show { Import(IcsImport(emptyList(), "There are no events in this file.")) }
         composeRule.onNodeWithText("⚠ There are no events in this file.").assertIsDisplayed()

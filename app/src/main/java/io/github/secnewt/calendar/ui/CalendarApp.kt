@@ -117,7 +117,8 @@ fun CalendarApp(
             }
             is Destination.Edit -> {
                 settings = false
-                // Gone or read-only: just the views. Otherwise the editor on the whole event.
+                // Gone or read-only: just the views (closing any editor already open). Otherwise the editor on the whole event.
+                editing = false
                 val event = store.event(destination.id)
                 if (event != null && store.calendars().any { it.id == event.calendarId && it.writable }) {
                     editId = destination.id; editBegin = null; editDate = null; duplicating = false; editIncoming = false
@@ -176,8 +177,10 @@ fun CalendarApp(
         BackHandler { showingImport = false }
         Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                ImportScreen(
+                // One import per link: a new file starts with its own warning and its own result.
+                key(appliedKey) { ImportScreen(
                     store, file, colors, java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), defaultCalendar, batch,
+                    session = appliedKey,
                     onBack = { showingImport = false },
                     onAdded = { day ->
                         showingImport = false
@@ -186,7 +189,7 @@ fun CalendarApp(
                         focus = day
                         monthVersion++
                     },
-                )
+                ) }
             }
         }
         return

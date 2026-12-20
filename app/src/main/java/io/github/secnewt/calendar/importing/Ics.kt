@@ -112,7 +112,8 @@ private fun toEvent(p: Map<String, Prop>, alarms: List<Map<String, Prop>>, zone:
     val allDay = start.second
     val begin = start.first
     val end = p["DTEND"]?.let { parseTime(it, zone)?.first }
-        ?: p["DURATION"]?.let { d -> icsDuration(d.value)?.let { begin.plus(it) } }
+        // A DURATION that is there but can't be read drops the event rather than guessing its length.
+        ?: p["DURATION"]?.let { d -> begin.plus(icsDuration(d.value) ?: return null) }
         // RFC 5545 says such an event ends when it starts; that can't be saved here, so a day or an hour.
         ?: if (allDay) begin.plusDays(1) else begin.plusHours(1)
     val fixedEnd = when {

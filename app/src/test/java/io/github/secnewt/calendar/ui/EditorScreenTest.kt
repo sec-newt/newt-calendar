@@ -67,6 +67,24 @@ class EditorScreenTest {
         assertEquals(1, done)
     }
 
+    @Test fun incomingRuleIsSavedAsSentUntilChanged() {
+        val sent = io.github.secnewt.calendar.importing.IncomingEvent(
+            "Class", start = LocalDateTime.parse("2026-12-18T19:00"), end = LocalDateTime.parse("2026-12-18T20:00"),
+            rrule = "FREQ=DAILY;UNTIL=20261230T180000Z",
+        )
+        show { OnBackground { EditorScreen(store, null, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now, prefill = sent) } }
+        composeRule.onNodeWithText("Save").performClick()
+        assertEquals("FREQ=DAILY;UNTIL=20261230T180000Z", store.saved.single().draft.rrule)
+    }
+
+    @Test fun hugeIntervalFromAnotherAppDoesntCrashTheEditor() {
+        val sent = io.github.secnewt.calendar.importing.IncomingEvent(
+            "Odd", start = LocalDateTime.parse("2026-12-18T19:00"), rrule = "FREQ=YEARLY;INTERVAL=1000000000",
+        )
+        show { OnBackground { EditorScreen(store, null, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now, prefill = sent) } }
+        composeRule.onNodeWithText("New event").assertIsDisplayed()
+    }
+
     @Test fun customRuleUntouchedOnSave() {
         show { Editor("Board games") }
         composeRule.onNodeWithText("Custom rule made in another app", substring = true).performScrollTo().assertIsDisplayed()
