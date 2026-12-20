@@ -66,6 +66,14 @@ class IntentRouterTest {
         assertEquals(LocalDateTime.parse("2026-12-26T00:00"), got.event.end)
     }
 
+    @Test fun insertAllDayAtLocalMidnightKeepsTheDay() {
+        val begin = LocalDate.parse("2026-12-25").atStartOfDay(chicago).toInstant().toEpochMilli()
+        val intent = Intent(Intent.ACTION_INSERT)
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
+            .putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, true)
+        assertEquals(LocalDateTime.parse("2026-12-25T00:00"), (route(intent, chicago) as Destination.New).event.start)
+    }
+
     @Test fun insertWithNothingIsABlankNewEvent() =
         assertEquals(Destination.New(IncomingEvent()), route(Intent(Intent.ACTION_INSERT), chicago))
 

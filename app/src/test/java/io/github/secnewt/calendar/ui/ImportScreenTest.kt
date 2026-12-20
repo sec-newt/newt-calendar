@@ -43,7 +43,9 @@ class ImportScreenTest {
 
     @Composable
     private fun Import(f: IcsImport = file, default: Long? = SampleCalendar.CHURCH) = OnBackground {
-        ImportScreen(store, f, sampleColors(), now, default, onBack = { back++ }, onAdded = { added = it })
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val saver = androidx.compose.runtime.remember { io.github.secnewt.calendar.importing.BatchSaver(scope) }
+        ImportScreen(store, f, sampleColors(), now, default, saver, onBack = { back++ }, onAdded = { added = it })
     }
 
     private fun show(content: @Composable () -> Unit) = composeRule.setContent { NewtTheme(darkTheme = true) { content() } }

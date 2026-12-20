@@ -19,7 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,15 +31,13 @@ import androidx.compose.ui.unit.dp
 import io.github.secnewt.calendar.data.CalendarStore
 import io.github.secnewt.calendar.editor.draftFrom
 import io.github.secnewt.calendar.editor.pickCalendar
+import io.github.secnewt.calendar.importing.BatchSaver
 import io.github.secnewt.calendar.importing.IcsImport
 import io.github.secnewt.calendar.importing.IncomingEvent
 import io.github.secnewt.ui.NewtButton
 import io.github.secnewt.ui.NewtPrimaryButton
 import java.time.LocalDate
 import java.time.LocalDateTime
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * A calendar file with several events: what's in it, which calendar they go in, and one
@@ -53,33 +51,30 @@ fun ImportScreen(
     colors: Map<Long, Int>,
     now: LocalDateTime,
     defaultCalendarId: Long?,
+    saver: BatchSaver,
     onBack: () -> Unit,
     onAdded: (LocalDate) -> Unit,
 ) {
     val calendars = remember { store.calendars().filter { it.writable } }
     var calendarId by rememberSaveable { mutableStateOf(pickCalendar(calendars, defaultCalendarId)?.id) }
-    var adding by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf(file.problem) }
-    val scope = rememberCoroutineScope()
+    val adding = saver.running
     val events = file.events
     val count = Words.events(events.size)
 
+    // The run may have finished while the screen was being rebuilt (the phone turned): handle it once.
+    val result = saver.result
+    LaunchedEffect(result) {
+        if (result == null) return@LaunchedEffect
+        saver.consume()
+        result.onSuccess(onAdded).onFailure {
+            problem = "Couldn't add the events. Some of them may have been added; check the calendar before trying again."
+        }
+    }
+
     fun add() {
         val target = calendarId ?: return
-        if (adding) return
-        adding = true
-        scope.launch {
-            val drafts = events.mapNotNull { draftFrom(it, calendars, now, target) }
-            val saved = withContext(Dispatchers.IO) {
-                runCatching { drafts.forEach { store.save(it) } }
-            }
-            adding = false
-            if (saved.isSuccess) {
-                onAdded(drafts.minOfOrNull { it.start }?.toLocalDate() ?: now.toLocalDate())
-            } else {
-                problem = "Couldn't add the events. Some of them may have been added; check the calendar."
-            }
-        }
+        saver.start(store, events.mapNotNull { draftFrom(it, calendars, now, target) })
     }
 
     Column(Modifier.fillMaxSize()) {

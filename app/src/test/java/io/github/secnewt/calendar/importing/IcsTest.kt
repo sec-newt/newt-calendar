@@ -67,6 +67,21 @@ class IcsTest {
         assertEquals("After the alarms", e.title) // an alarm's own properties don't leak into the event
     }
 
+    @Test fun alarmsThisAppCantUseFallBackToTheUsualReminder() = assertNull(
+        parseIcs(cal(
+            "BEGIN:VEVENT", "DTSTART:20261222T150000Z",
+            "BEGIN:VALARM", "TRIGGER;VALUE=DATE-TIME:20261222T140000Z", "END:VALARM", "END:VEVENT",
+        ), chicago).events.single().reminders,
+    )
+
+    @Test fun oneBrokenEventDoesntSinkTheFile() = assertEquals(
+        listOf("ok"),
+        parseIcs(cal(
+            "BEGIN:VEVENT", "SUMMARY:huge", "DTSTART:20261222T150000Z", "DURATION:P999999999999D", "END:VEVENT",
+            "BEGIN:VEVENT", "SUMMARY:ok", "DTSTART:20261222T150000Z", "END:VEVENT",
+        ), chicago).events.map { it.title },
+    )
+
     @Test fun cancelledAndChangedDatesAreSkipped() {
         val got = parseIcs(cal(
             "BEGIN:VEVENT", "DTSTART:20261222T150000Z", "STATUS:CANCELLED", "END:VEVENT",
@@ -107,5 +122,7 @@ class IcsTest {
         assertEquals(Duration.ofDays(1).plusHours(2), icsDuration("P1DT2H"))
         assertNull(icsDuration("P"))
         assertNull(icsDuration("soon"))
+        assertNull(icsDuration("P99999999999999999D"))
+        assertNull(icsDuration("P999999999999999999999W"))
     }
 }

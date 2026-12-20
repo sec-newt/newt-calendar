@@ -48,7 +48,13 @@ fun parseIcs(text: String, zone: ZoneId): IcsImport {
             prop.name == "END" && value.equals("VALARM", true) && alarm != null -> { alarms += alarm; alarm = null }
             prop.name == "BEGIN" -> depth++
             prop.name == "END" && value.equals("VEVENT", true) && depth == 0 && alarm == null -> {
-                if (isCancelledOrChange(event)) skipped++ else toEvent(event, alarms, zone)?.let { events += it }
+                if (isCancelledOrChange(event)) {
+                    skipped++
+                } else {
+                    // A date or length too big for the calendar drops that event, not the whole file.
+                    try { toEvent(event, alarms, zone) } catch (_: ArithmeticException) { null } catch (_: DateTimeException) { null }
+                        ?.let { events += it }
+                }
                 event = null
             }
             prop.name == "END" -> if (depth > 0) depth--
@@ -129,7 +135,8 @@ private fun toEvent(p: Map<String, Prop>, alarms: List<Map<String, Prop>>, zone:
         end = fixedEnd,
         allDay = allDay,
         rrule = p["RRULE"]?.value?.trim()?.removePrefix("RRULE:")?.takeIf { it.isNotEmpty() },
-        reminders = if (alarms.isEmpty()) null else reminders,
+        // None in the file, or none this app can use (a fixed clock time, after the end): the usual one.
+        reminders = reminders.ifEmpty { null },
     )
 }
 
@@ -163,9 +170,17 @@ internal fun icsDuration(raw: String): Duration? {
     val m = ICS_DURATION.matchEntire(raw.trim().uppercase()) ?: return null
     val (sign, w, d, h, min, s) = m.destructured
     if (listOf(w, d, h, min, s).all { it.isEmpty() }) return null
-    fun n(x: String) = x.toLongOrNull() ?: 0L
-    val total = Duration.ofDays(n(w) * 7 + n(d)).plusHours(n(h)).plusMinutes(n(min)).plusSeconds(n(s))
-    return if (sign == "-") total.negated() else total
+    // Digits too long for a Long make toLong throw NumberFormatException; too big a total, ArithmeticException.
+    fun n(x: String) = if (x.isEmpty()) 0L else x.toLong()
+    return try {
+        val total = Duration.ofDays(Math.addExact(Math.multiplyExact(n(w), 7L), n(d)))
+            .plusHours(n(h)).plusMinutes(n(min)).plusSeconds(n(s))
+        if (sign == "-") total.negated() else total
+    } catch (_: ArithmeticException) {
+        null
+    } catch (_: NumberFormatException) {
+        null
+    }
 }
 
 /** An escaped TEXT value (`\n`, `\,`, `\;`, `\\`) as plain text. */

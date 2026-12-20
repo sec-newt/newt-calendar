@@ -169,6 +169,15 @@ private fun EditorForm(
         reminderMinutes = reminders.toList(),
     )
 
+    // Other apps and files can send a repeat rule Android's calendar won't take: say so, don't crash.
+    fun trySave(write: () -> Unit): Boolean = try {
+        write()
+        true
+    } catch (_: IllegalArgumentException) {
+        problem = "Couldn't save. Android's calendar didn't accept this event; try changing how it repeats."
+        false
+    }
+
     fun save() {
         if (!end.isAfter(start)) {
             problem = "The end is before the start. Change one of them."
@@ -177,8 +186,7 @@ private fun EditorForm(
         if (original != null && repeating) {
             asking = Ask.SAVE_SCOPE
         } else {
-            store.save(edited())
-            onDone()
+            if (trySave { store.save(edited()) }) onDone()
         }
     }
 
@@ -279,9 +287,8 @@ private fun EditorForm(
     val dateWords = Words.shortDate(from.start.toLocalDate())
     when (asking) {
         Ask.SAVE_SCOPE -> SeriesScopeDialog(dateWords, deleting = false, onPick = { scope ->
-            store.save(applyScope(original!!, edited(), from.start, scope), scope, occurrenceBegin)
             asking = null
-            onDone()
+            if (trySave { store.save(applyScope(original!!, edited(), from.start, scope), scope, occurrenceBegin) }) onDone()
         }, onCancel = { asking = null })
         Ask.DELETE_SCOPE -> SeriesScopeDialog(dateWords, deleting = true, onPick = { scope ->
             store.delete(original!!.id!!, scope, occurrenceBegin)

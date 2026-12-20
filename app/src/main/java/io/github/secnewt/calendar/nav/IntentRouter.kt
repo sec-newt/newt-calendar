@@ -28,6 +28,7 @@ sealed interface Destination {
 }
 
 private const val MAX_TEXT = 10_000
+private const val DAY_MILLIS = 86_400_000L
 
 /**
  * Reads the links other apps send (newt-home among them, with no changes there):
@@ -88,10 +89,12 @@ fun calendarFile(intent: Intent?, ownPackage: String): Uri? {
 /** The CalendarContract extras an "Add to calendar" sends, as a new event. */
 private fun incoming(intent: Intent, zone: ZoneId): IncomingEvent {
     val allDay = intent.getBooleanExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, false)
-    // All-day times are sent as midnight UTC, like the calendar provider keeps them.
-    val z = if (allDay) ZoneOffset.UTC else zone
-    fun time(key: String): LocalDateTime? =
-        intent.getLongExtra(key, 0L).takeIf { it > 0 }?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), z) }
+    fun time(key: String): LocalDateTime? = intent.getLongExtra(key, 0L).takeIf { it > 0 }?.let { millis ->
+        // All-day times should be midnight UTC, like the calendar provider keeps them; some apps
+        // send the phone's own midnight instead, so anything else is read in the phone's zone.
+        val z = if (allDay && millis % DAY_MILLIS == 0L) ZoneOffset.UTC else zone
+        LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), z)
+    }
     var start = time(CalendarContract.EXTRA_EVENT_BEGIN_TIME)
     var end = time(CalendarContract.EXTRA_EVENT_END_TIME)
     if (allDay && start != null) {

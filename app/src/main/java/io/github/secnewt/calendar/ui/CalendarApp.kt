@@ -23,8 +23,8 @@ import io.github.secnewt.calendar.colors.resolveColors
 import io.github.secnewt.calendar.data.CalendarStore
 import io.github.secnewt.calendar.data.EventDraft
 import io.github.secnewt.calendar.data.Occurrence
-import io.github.secnewt.calendar.importing.IcsImport
-import io.github.secnewt.calendar.importing.IncomingEvent
+import io.github.secnewt.calendar.importing.BatchSaver
+import androidx.compose.runtime.rememberCoroutineScope
 import io.github.secnewt.calendar.nav.Destination
 import io.github.secnewt.ui.newtContainerColor
 import java.time.LocalDate
@@ -53,6 +53,7 @@ fun CalendarApp(
     onStartTab: (Tab) -> Unit = {},
     defaultCalendar: Long? = null,
     onDefaultCalendar: (Long) -> Unit = {},
+    saver: BatchSaver? = null,
 ) {
     if (!hasPermission) {
         PermissionScreen(onAskPermission)
@@ -70,16 +71,23 @@ fun CalendarApp(
     var editDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var duplicating by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
-    // What another app or a calendar file sent: the new event's details, or a file's list to add.
-    var prefill by rememberSaveable { mutableStateOf<IncomingEvent?>(null) }
-    var importing by rememberSaveable { mutableStateOf<IcsImport?>(null) }
+    // What another app or a calendar file sent stays in [destination] (MainActivity keeps it
+    // while the phone turns); these say whether it is still on screen.
+    var editIncoming by rememberSaveable { mutableStateOf(false) }
+    var showingImport by rememberSaveable { mutableStateOf(false) }
+    val prefill = if (editIncoming) (destination as? Destination.New)?.event else null
+    val importing = if (showingImport) (destination as? Destination.Import)?.file else null
+    // Bumped each time the editor opens, so it starts fresh even if it was already open.
+    var editSession by rememberSaveable { mutableIntStateOf(0) }
+    val ownSaver = rememberCoroutineScope().let { scope -> remember { BatchSaver(scope) } }
+    val batch = saver ?: ownSaver
 
     // Each link is applied once: turning the phone or coming back to the app keeps where you were.
     var appliedKey by rememberSaveable { mutableIntStateOf(-1) }
     LaunchedEffect(destinationKey) {
         if (destinationKey == appliedKey) return@LaunchedEffect
         appliedKey = destinationKey
-        importing = null
+        showingImport = false
         when (destination) {
             Destination.Start -> {
                 tab = startTab
@@ -103,21 +111,24 @@ fun CalendarApp(
             is Destination.New -> {
                 settings = false
                 editId = null; editBegin = null; editDate = null; duplicating = false
-                prefill = destination.event
+                editIncoming = true
+                editSession++
                 editing = true
             }
             is Destination.Edit -> {
                 settings = false
                 // Gone or read-only: just the views. Otherwise the editor on the whole event.
-                if (store.event(destination.id) != null) {
-                    editId = destination.id; editBegin = null; editDate = null; duplicating = false; prefill = null
+                val event = store.event(destination.id)
+                if (event != null && store.calendars().any { it.id == event.calendarId && it.writable }) {
+                    editId = destination.id; editBegin = null; editDate = null; duplicating = false; editIncoming = false
+                    editSession++
                     editing = true
                 }
             }
             is Destination.Import -> {
                 settings = false
                 editing = false
-                importing = destination.file
+                showingImport = true
             }
         }
     }
@@ -129,19 +140,19 @@ fun CalendarApp(
     }
 
     val onNewEvent = { date: LocalDate ->
-        prefill = null; editId = null; editBegin = null; editDate = date; duplicating = false; editing = true
+        editSession++; editIncoming = false; editId = null; editBegin = null; editDate = date; duplicating = false; editing = true
     }
     val onEdit = { event: EventDraft, begin: Long? ->
-        prefill = null; editId = event.id; editBegin = begin; editDate = null; duplicating = false; editing = true
+        editSession++; editIncoming = false; editId = event.id; editBegin = begin; editDate = null; duplicating = false; editing = true
     }
     val onDuplicate = { event: EventDraft, begin: Long? ->
-        prefill = null; editId = event.id; editBegin = begin; editDate = null; duplicating = true; editing = true
+        editSession++; editIncoming = false; editId = event.id; editBegin = begin; editDate = null; duplicating = true; editing = true
     }
 
     if (editing) {
         val close = {
             editing = false
-            prefill = null
+            editIncoming = false
             // A deleted event, or one date of a series that became its own event: back to the views.
             // A copy leaves the event it came from as it was, so its details stay open.
             val shown = openId
@@ -150,11 +161,11 @@ fun CalendarApp(
         BackHandler { close() }
         Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                EditorScreen(
+                key(editSession) { EditorScreen(
                     store, editId, editBegin, editDate, close, colors, zone,
                     java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), duplicating,
                     prefill = prefill, defaultCalendarId = defaultCalendar,
-                )
+                ) }
             }
         }
         return
@@ -162,14 +173,14 @@ fun CalendarApp(
 
     val file = importing
     if (file != null) {
-        BackHandler { importing = null }
+        BackHandler { showingImport = false }
         Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
                 ImportScreen(
-                    store, file, colors, java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), defaultCalendar,
-                    onBack = { importing = null },
+                    store, file, colors, java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), defaultCalendar, batch,
+                    onBack = { showingImport = false },
                     onAdded = { day ->
-                        importing = null
+                        showingImport = false
                         openId = null
                         tab = Tab.MONTH
                         focus = day
