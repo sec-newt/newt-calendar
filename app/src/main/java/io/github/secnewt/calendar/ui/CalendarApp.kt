@@ -25,6 +25,9 @@ import io.github.secnewt.calendar.data.EventDraft
 import io.github.secnewt.calendar.data.Occurrence
 import io.github.secnewt.calendar.importing.BatchSaver
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import io.github.secnewt.ui.NewtButton
 import io.github.secnewt.calendar.nav.Destination
 import io.github.secnewt.ui.newtContainerColor
 import java.time.LocalDate
@@ -148,6 +151,29 @@ fun CalendarApp(
     }
     val onDuplicate = { event: EventDraft, begin: Long? ->
         editSession++; editIncoming = false; editId = event.id; editBegin = begin; editDate = null; duplicating = true; editing = true
+    }
+
+    // A file's events still being added after its screen was left: say how it ended if it failed.
+    // (Its own screen, still open, handles its result itself.)
+    val done = batch.done
+    var addFailed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(done, importing, appliedKey) {
+        if (done == null || (importing != null && done.session == appliedKey)) return@LaunchedEffect
+        batch.consume()
+        if (done.result.isFailure) addFailed = true
+    }
+    if (addFailed) {
+        AlertDialog(
+            onDismissRequest = { addFailed = false },
+            title = { Text("Couldn't add the events", style = MaterialTheme.typography.headlineSmall) },
+            text = {
+                Text(
+                    "Some of the events from the file may have been added. Check the calendar before adding the file again.",
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            },
+            confirmButton = { NewtButton("OK", { addFailed = false }) },
+        )
     }
 
     if (editing) {

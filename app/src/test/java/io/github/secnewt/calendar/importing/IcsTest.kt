@@ -121,8 +121,18 @@ class IcsTest {
         assertEquals("That isn't a calendar file.", got.problem)
     }
 
-    @Test fun eventWithoutStartIsDropped() =
-        assertEquals("There are no events in this file.", parseIcs(cal("BEGIN:VEVENT", "SUMMARY:x", "END:VEVENT"), chicago).problem)
+    @Test fun eventWithoutStartIsDroppedAndSaid() =
+        assertEquals("The events in this file couldn't be read.", parseIcs(cal("BEGIN:VEVENT", "SUMMARY:x", "END:VEVENT"), chicago).problem)
+
+    @Test fun leftOutEventsAreCounted() = assertEquals(
+        "1 event in this file couldn't be read and was left out.",
+        parseIcs(cal(
+            "BEGIN:VEVENT", "SUMMARY:bad", "DTSTART:20261222T150000Z", "DURATION:PT1H30", "END:VEVENT",
+            "BEGIN:VEVENT", "SUMMARY:ok", "DTSTART:20261222T150000Z", "END:VEVENT",
+        ), chicago).problem,
+    )
+
+    @Test fun noEventsAtAll() = assertEquals("There are no events in this file.", parseIcs(cal(), chicago).problem)
 
     @Test fun durations() {
         assertEquals(Duration.ofMinutes(-15), icsDuration("-PT15M"))

@@ -30,6 +30,7 @@ fun parseIcs(text: String, zone: ZoneId): IcsImport {
     }
     val events = mutableListOf<IncomingEvent>()
     var skipped = 0
+    var unreadable = 0 // no start, or a date or length that can't be read
     var event: MutableMap<String, Prop>? = null
     var alarm: MutableMap<String, Prop>? = null
     val alarms = mutableListOf<Map<String, Prop>>()
@@ -52,8 +53,8 @@ fun parseIcs(text: String, zone: ZoneId): IcsImport {
                     skipped++
                 } else {
                     // A date or length too big for the calendar drops that event, not the whole file.
-                    try { toEvent(event, alarms, zone) } catch (_: ArithmeticException) { null } catch (_: DateTimeException) { null }
-                        ?.let { events += it }
+                    val e = try { toEvent(event, alarms, zone) } catch (_: ArithmeticException) { null } catch (_: DateTimeException) { null }
+                    if (e != null) events += e else unreadable++
                 }
                 event = null
             }
@@ -63,11 +64,20 @@ fun parseIcs(text: String, zone: ZoneId): IcsImport {
             else -> event.putIfAbsent(prop.name, prop)
         }
     }
+    val leftOut = when (unreadable) {
+        0 -> null
+        1 -> "1 event in this file couldn't be read and was left out."
+        else -> "$unreadable events in this file couldn't be read and were left out."
+    }
     return when {
+        events.isEmpty() && unreadable > 0 -> IcsImport(emptyList(), "The events in this file couldn't be read.")
         events.isEmpty() && skipped > 0 -> IcsImport(emptyList(), "This file only has cancelled or changed dates, nothing new to add.")
         events.isEmpty() -> IcsImport(emptyList(), "There are no events in this file.")
-        events.size > MAX_IMPORT_EVENTS -> IcsImport(events.take(MAX_IMPORT_EVENTS), "This file has ${events.size} events. Only the first $MAX_IMPORT_EVENTS can be added at once.")
-        else -> IcsImport(events)
+        events.size > MAX_IMPORT_EVENTS -> IcsImport(
+            events.take(MAX_IMPORT_EVENTS),
+            listOfNotNull("This file has ${events.size} events. Only the first $MAX_IMPORT_EVENTS can be added at once.", leftOut).joinToString(" "),
+        )
+        else -> IcsImport(events, leftOut)
     }
 }
 

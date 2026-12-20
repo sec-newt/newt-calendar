@@ -62,6 +62,7 @@ fun ImportScreen(
     val target = calendarId?.takeIf { id -> calendars.any { it.id == id } }
     var problem by rememberSaveable { mutableStateOf(file.problem) }
     val adding = saver.running && saver.runningSession == session
+    val otherRunning = saver.running && !adding
     val events = file.events
     val count = Words.events(events.size)
 
@@ -79,6 +80,10 @@ fun ImportScreen(
     fun add() {
         if (target == null) {
             problem = "Pick a calendar first."
+            return
+        }
+        if (otherRunning) {
+            problem = "Still adding the events from the last file. Try again when it's done."
             return
         }
         saver.start(session, store, events.mapNotNull { draftFrom(it, calendars, now, target) })
@@ -108,7 +113,14 @@ fun ImportScreen(
             FieldLabel("Calendar")
             CalendarField(calendars, target ?: -1L, colors) { calendarId = it; if (problem == "Pick a calendar first.") problem = file.problem }
 
-            NewtPrimaryButton(if (adding) "Adding…" else "Add $count", ::add, Modifier.fillMaxWidth())
+            NewtPrimaryButton(
+                when {
+                    adding -> "Adding…"
+                    otherRunning -> "Still adding the last file…"
+                    else -> "Add $count"
+                },
+                ::add, Modifier.fillMaxWidth(),
+            )
 
             FieldLabel("In the file")
             for (e in events) ImportRow(e)
