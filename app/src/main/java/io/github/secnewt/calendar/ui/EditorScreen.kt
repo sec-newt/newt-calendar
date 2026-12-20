@@ -164,9 +164,9 @@ private fun EditorForm(
         start = start, end = end, allDay = allDay,
         rrule = when (val r = repeat) {
             null -> null
-            // A new event's rule from another app or a file is saved exactly as sent until the
-            // repeat controls change it (rebuilding it could move an UNTIL to the end of that day).
-            firstRepeat if original == null && allDay == from.allDay -> from.rrule
+            // A rule is saved exactly as it came (from the calendar, another app or a file) until
+            // the repeat controls change it: rebuilding it could move an UNTIL to the end of that day.
+            firstRepeat if allDay == from.allDay -> from.rrule
             is ParsedRule.Custom -> r.raw // never rewritten unless replaced
             is ParsedRule.Known -> r.rule.toRrule(if (allDay) ZoneOffset.UTC else zone)
         },

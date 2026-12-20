@@ -77,6 +77,20 @@ class EditorScreenTest {
         assertEquals("FREQ=DAILY;UNTIL=20261230T180000Z", store.saved.single().draft.rrule)
     }
 
+    @Test fun titleOnlyEditKeepsTheRuleAsItWas() {
+        store.events[999] = io.github.secnewt.calendar.data.EventDraft(
+            999, SampleCalendar.CHURCH, "Daily class", "", "",
+            LocalDateTime.parse("2026-12-22T09:00"), LocalDateTime.parse("2026-12-22T10:00"), false,
+            "FREQ=DAILY;UNTIL=20261223T140000Z", listOf(15), timeZone = "UTC",
+        )
+        show { OnBackground { EditorScreen(store, 999, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now) } }
+        composeRule.onNodeWithContentDescription("Title").performTextReplacement("Daily class (room 4)")
+        composeRule.onNodeWithText("Save").performClick()
+        val saved = store.saved.single().draft
+        assertEquals("FREQ=DAILY;UNTIL=20261223T140000Z", saved.rrule)
+        assertEquals("UTC", saved.timeZone)
+    }
+
     @Test fun incomingSeriesKeepsItsZone() {
         val sent = io.github.secnewt.calendar.importing.IncomingEvent(
             "Call", start = LocalDateTime.parse("2026-12-18T11:00"), end = LocalDateTime.parse("2026-12-18T12:00"),
