@@ -42,18 +42,29 @@ fun parseIcs(text: String, zone: ZoneId): IcsImport {
         val value = prop.value.trim()
         when {
             prop.name == "BEGIN" && value.equals("VEVENT", true) && event == null -> {
-                event = mutableMapOf(); alarms.clear(); depth = 0
+                event = mutableMapOf()
+                alarms.clear()
+                depth = 0
             }
             event == null -> Unit
             prop.name == "BEGIN" && value.equals("VALARM", true) && alarm == null && depth == 0 -> alarm = mutableMapOf()
-            prop.name == "END" && value.equals("VALARM", true) && alarm != null -> { alarms += alarm; alarm = null }
+            prop.name == "END" && value.equals("VALARM", true) && alarm != null -> {
+                alarms += alarm
+                alarm = null
+            }
             prop.name == "BEGIN" -> depth++
             prop.name == "END" && value.equals("VEVENT", true) && depth == 0 && alarm == null -> {
                 if (isCancelledOrChange(event)) {
                     skipped++
                 } else {
                     // A date or length too big for the calendar drops that event, not the whole file.
-                    val e = try { toEvent(event, alarms, zone) } catch (_: ArithmeticException) { null } catch (_: DateTimeException) { null }
+                    val e = try {
+                        toEvent(event, alarms, zone)
+                    } catch (_: ArithmeticException) {
+                        null
+                    } catch (_: DateTimeException) {
+                        null
+                    }
                     if (e != null) events += e else unreadable++
                 }
                 event = null
@@ -90,7 +101,10 @@ private fun parseLine(line: String): Prop? {
     for (i in line.indices) {
         when (line[i]) {
             '"' -> quoted = !quoted
-            ':' -> if (!quoted) { colon = i; break }
+            ':' -> if (!quoted) {
+                colon = i
+                break
+            }
         }
     }
     if (colon <= 0) return null
@@ -101,7 +115,10 @@ private fun parseLine(line: String): Prop? {
     for (c in head) {
         when {
             c == '"' -> quoted = !quoted
-            c == ';' && !quoted -> { parts += sb.toString(); sb.clear() }
+            c == ';' && !quoted -> {
+                parts += sb.toString()
+                sb.clear()
+            }
             else -> sb.append(c)
         }
     }
@@ -216,7 +233,8 @@ private fun text(p: Prop?): String {
             }
             i += 2
         } else {
-            sb.append(c); i++
+            sb.append(c)
+            i++
         }
     }
     return sb.toString().trim().take(MAX_TEXT)

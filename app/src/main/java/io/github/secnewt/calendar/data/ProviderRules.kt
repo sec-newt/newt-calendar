@@ -27,8 +27,11 @@ internal object ProviderRules {
 
     /** A repeating event's DURATION: whole days for all-day events ("P2D"), else seconds ("P3600S"). */
     fun durationFor(lengthMillis: Long, allDay: Boolean): String =
-        if (allDay) "P${(lengthMillis / Duration.ofDays(1).toMillis()).coerceAtLeast(1)}D"
-        else "P${(lengthMillis / 1000).coerceAtLeast(0)}S"
+        if (allDay) {
+            "P${(lengthMillis / Duration.ofDays(1).toMillis()).coerceAtLeast(1)}D"
+        } else {
+            "P${(lengthMillis / 1000).coerceAtLeast(0)}S"
+        }
 
     /**
      * Ends [raw] just before the occurrence at [occurrenceBegin], for "this and following".

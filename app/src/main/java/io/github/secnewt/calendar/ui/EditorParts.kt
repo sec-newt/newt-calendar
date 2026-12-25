@@ -3,12 +3,6 @@ package io.github.secnewt.calendar.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,15 +10,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimeInput
@@ -147,7 +147,10 @@ fun CalendarField(calendars: List<CalendarInfo>, selected: Long, colors: Map<Lon
             .clearAndSetSemantics {
                 contentDescription = "Calendar, $name"
                 role = Role.Button
-                onClick(label = "Change calendar") { open = true; true }
+                onClick(label = "Change calendar") {
+                    open = true
+                    true
+                }
             }
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -163,7 +166,10 @@ fun CalendarField(calendars: List<CalendarInfo>, selected: Long, colors: Map<Lon
             title = { Text("Calendar", style = MaterialTheme.typography.headlineSmall) },
             text = {
                 Box(Modifier.verticalScroll(rememberScrollState())) {
-                    CalendarPicker(calendars, selected, colors) { onSelect(it); open = false }
+                    CalendarPicker(calendars, selected, colors) {
+                        onSelect(it)
+                        open = false
+                    }
                 }
             },
             confirmButton = {},
@@ -184,8 +190,11 @@ fun CalendarPicker(calendars: List<CalendarInfo>, selected: Long, colors: Map<Lo
                     .heightIn(min = 56.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .then(
-                        if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
-                        else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        if (chosen) {
+                            Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                        } else {
+                            Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        },
                     )
                     .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(c.id) })
                     .padding(horizontal = 12.dp, vertical = 8.dp),

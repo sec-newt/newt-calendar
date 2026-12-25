@@ -14,8 +14,6 @@ import io.github.secnewt.calendar.data.FakeCalendarStore
 import io.github.secnewt.calendar.data.SeriesScope
 import io.github.secnewt.test.newtScreenshot
 import io.github.secnewt.ui.NewtTheme
-import java.time.LocalDate
-import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -23,6 +21,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -43,12 +43,18 @@ class EditorScreenTest {
     private fun show(content: @Composable () -> Unit) = composeRule.setContent { NewtTheme(darkTheme = true) { content() } }
 
     @Test fun editorDark() = composeRule.newtScreenshot("editor-dark", dark = true) { Editor("Dentist") }
+
     @Test fun editorLight() = composeRule.newtScreenshot("editor-light", dark = false) { Editor("Dentist") }
+
     @Test fun editor200pct() = composeRule.newtScreenshot("editor-200pct", dark = true, fontScale = 2f) { Editor("Dentist") }
 
     @Test fun prefilledEventSavesWhatWasSentInTheDefaultCalendar() {
         val sent = io.github.secnewt.calendar.importing.IncomingEvent(
-            "Concert", "Example Hall", "", LocalDateTime.parse("2026-12-28T19:00"), LocalDateTime.parse("2026-12-28T22:00"),
+            "Concert",
+            "Example Hall",
+            "",
+            LocalDateTime.parse("2026-12-28T19:00"),
+            LocalDateTime.parse("2026-12-28T22:00"),
         )
         show {
             OnBackground {
@@ -69,7 +75,9 @@ class EditorScreenTest {
 
     @Test fun incomingRuleIsSavedAsSentUntilChanged() {
         val sent = io.github.secnewt.calendar.importing.IncomingEvent(
-            "Class", start = LocalDateTime.parse("2026-12-18T19:00"), end = LocalDateTime.parse("2026-12-18T20:00"),
+            "Class",
+            start = LocalDateTime.parse("2026-12-18T19:00"),
+            end = LocalDateTime.parse("2026-12-18T20:00"),
             rrule = "FREQ=DAILY;UNTIL=20261230T180000Z",
         )
         show { OnBackground { EditorScreen(store, null, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now, prefill = sent) } }
@@ -93,8 +101,11 @@ class EditorScreenTest {
 
     @Test fun incomingSeriesKeepsItsZone() {
         val sent = io.github.secnewt.calendar.importing.IncomingEvent(
-            "Call", start = LocalDateTime.parse("2026-12-18T11:00"), end = LocalDateTime.parse("2026-12-18T12:00"),
-            rrule = "FREQ=WEEKLY", timeZone = "America/Phoenix",
+            "Call",
+            start = LocalDateTime.parse("2026-12-18T11:00"),
+            end = LocalDateTime.parse("2026-12-18T12:00"),
+            rrule = "FREQ=WEEKLY",
+            timeZone = "America/Phoenix",
         )
         show { OnBackground { EditorScreen(store, null, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now, prefill = sent) } }
         composeRule.onNodeWithText("Save").performClick()
@@ -103,7 +114,9 @@ class EditorScreenTest {
 
     @Test fun hugeIntervalFromAnotherAppDoesntCrashTheEditor() {
         val sent = io.github.secnewt.calendar.importing.IncomingEvent(
-            "Odd", start = LocalDateTime.parse("2026-12-18T19:00"), rrule = "FREQ=YEARLY;INTERVAL=1000000000",
+            "Odd",
+            start = LocalDateTime.parse("2026-12-18T19:00"),
+            rrule = "FREQ=YEARLY;INTERVAL=1000000000",
         )
         show { OnBackground { EditorScreen(store, null, null, null, { done++ }, sampleColors(), SampleCalendar.zone, now, prefill = sent) } }
         composeRule.onNodeWithText("New event").assertIsDisplayed()
@@ -205,7 +218,7 @@ class EditorScreenTest {
     @Test fun endBeforeStartIsRefused() {
         show { Editor("Dentist") }
         composeRule.onNodeWithText("All day").performScrollTo().performClick() // all day on…
-        composeRule.onNodeWithText("All day").performClick()                   // …and off: 09:00–10:00, fine
+        composeRule.onNodeWithText("All day").performClick() // …and off: 09:00–10:00, fine
         composeRule.onNodeWithText("Save").performClick()
         assertEquals(1, store.saved.size)
     }

@@ -18,6 +18,7 @@ data class NthWeekday(val ordinal: Int, val day: DayOfWeek)
 
 sealed interface End {
     data object Never : End
+
     /** The last date an occurrence may fall on (inclusive), in the event's own time zone. */
     data class Until(val date: LocalDate) : End
     data class Count(val times: Int) : End
@@ -30,10 +31,10 @@ sealed interface End {
 data class RepeatRule(
     val freq: Freq,
     val interval: Int = 1,
-    val weekdays: Set<DayOfWeek> = emptySet(),      // WEEKLY; empty means the start's weekday
-    val monthDay: Int? = null,                       // MONTHLY/YEARLY by date
+    val weekdays: Set<DayOfWeek> = emptySet(), // WEEKLY; empty means the start's weekday
+    val monthDay: Int? = null, // MONTHLY/YEARLY by date
     val nthWeekdays: List<NthWeekday> = emptyList(), // MONTHLY/YEARLY by position
-    val month: Month? = null,                        // YEARLY
+    val month: Month? = null, // YEARLY
     val end: End = End.Never,
 )
 
@@ -43,8 +44,12 @@ sealed interface ParsedRule {
 }
 
 private val DAY_CODES = mapOf(
-    "SU" to DayOfWeek.SUNDAY, "MO" to DayOfWeek.MONDAY, "TU" to DayOfWeek.TUESDAY,
-    "WE" to DayOfWeek.WEDNESDAY, "TH" to DayOfWeek.THURSDAY, "FR" to DayOfWeek.FRIDAY,
+    "SU" to DayOfWeek.SUNDAY,
+    "MO" to DayOfWeek.MONDAY,
+    "TU" to DayOfWeek.TUESDAY,
+    "WE" to DayOfWeek.WEDNESDAY,
+    "TH" to DayOfWeek.THURSDAY,
+    "FR" to DayOfWeek.FRIDAY,
     "SA" to DayOfWeek.SATURDAY,
 )
 private val CODE_OF = DAY_CODES.entries.associate { (code, day) -> day to code }
@@ -142,8 +147,10 @@ fun RepeatRule.toRrule(zone: ZoneId = ZoneOffset.UTC): String = buildList {
     if (nthWeekdays.isNotEmpty()) add("BYDAY=" + nthWeekdays.joinToString(",") { "${it.ordinal}${CODE_OF.getValue(it.day)}" })
     monthDay?.let { add("BYMONTHDAY=$it") }
     when (end) {
-        is End.Until -> add("UNTIL=" + end.date.atTime(23, 59, 59).atZone(zone)
-            .withZoneSameInstant(ZoneOffset.UTC).format(UTC_STAMP))
+        is End.Until -> add(
+            "UNTIL=" + end.date.atTime(23, 59, 59).atZone(zone)
+                .withZoneSameInstant(ZoneOffset.UTC).format(UTC_STAMP),
+        )
         is End.Count -> add("COUNT=${end.times}")
         End.Never -> Unit
     }

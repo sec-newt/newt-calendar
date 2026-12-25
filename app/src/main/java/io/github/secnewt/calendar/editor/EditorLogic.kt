@@ -52,8 +52,10 @@ fun newDraft(date: LocalDate, calendars: List<CalendarInfo>, now: LocalDateTime,
 fun draftFrom(incoming: IncomingEvent, calendars: List<CalendarInfo>, now: LocalDateTime, preferred: Long? = null): EventDraft? {
     val base = newDraft(now.toLocalDate(), calendars, now, preferred) ?: return null
     val (start, end) = when {
-        incoming.start != null -> incoming.start to (incoming.end?.takeIf { it.isAfter(incoming.start) }
-            ?: if (incoming.allDay) incoming.start.plusDays(1) else incoming.start.plusHours(1))
+        incoming.start != null -> incoming.start to (
+            incoming.end?.takeIf { it.isAfter(incoming.start) }
+                ?: if (incoming.allDay) incoming.start.plusDays(1) else incoming.start.plusHours(1)
+            )
         incoming.allDay -> now.toLocalDate().atStartOfDay().let { it to it.plusDays(1) }
         else -> base.start to base.end
     }

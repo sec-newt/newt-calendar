@@ -97,9 +97,13 @@ fun EventDetailsScreen(
                         "More actions for ${event.title.ifBlank { "this event" }}",
                         buildList {
                             if (canDuplicate) add(MoreAction("Duplicate", null) { onDuplicate(event, occurrenceBegin) })
-                            if (writable) add(MoreAction("Delete", Icons.Filled.Delete) {
-                                asking = if (event.rrule != null && occurrenceBegin != null) DetailsAsk.DELETE_SCOPE else DetailsAsk.DELETE
-                            })
+                            if (writable) {
+                                add(
+                                    MoreAction("Delete", Icons.Filled.Delete) {
+                                        asking = if (event.rrule != null && occurrenceBegin != null) DetailsAsk.DELETE_SCOPE else DetailsAsk.DELETE
+                                    },
+                                )
+                            }
                         },
                     )
                 }
@@ -126,7 +130,8 @@ fun EventDetailsScreen(
                 if (event.location.isNotBlank()) Detail(Icons.Filled.Place, "Where", event.location)
                 event.rrule?.let { Detail(Icons.Filled.Refresh, "Repeats", repeatWords(it, event, zone, today)) }
                 Detail(
-                    Icons.Filled.Notifications, "Reminders",
+                    Icons.Filled.Notifications,
+                    "Reminders",
                     if (event.reminderMinutes.isEmpty()) "None" else event.reminderMinutes.sorted().joinToString("\n") { reminderWords(it) },
                 )
                 if (event.notes.isNotBlank()) Detail(Icons.AutoMirrored.Filled.List, "Notes", event.notes)
@@ -140,9 +145,11 @@ fun EventDetailsScreen(
         }
         if (event != null && writable) {
             NewtPrimaryButton(
-                "Edit", { onEdit(event, occurrenceBegin) },
+                "Edit",
+                { onEdit(event, occurrenceBegin) },
                 Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                icon = Icons.Filled.Edit, large = true,
+                icon = Icons.Filled.Edit,
+                large = true,
             )
         }
     }

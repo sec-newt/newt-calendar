@@ -1,5 +1,8 @@
 package io.github.secnewt.calendar.repeat
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.SUNDAY
 import java.time.DayOfWeek.THURSDAY
@@ -9,9 +12,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Month
 import java.time.ZoneId
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class RepeatRuleTest {
     private val chicago = ZoneId.of("America/Chicago")
@@ -54,11 +54,11 @@ class RepeatRuleTest {
 
     @Test fun shapesTheModelCantHoldAreCustom() {
         listOf(
-            "FREQ=MONTHLY;BYDAY=MO",              // every Monday of the month
-            "FREQ=MONTHLY;BYDAY=-2FR",            // second to last
-            "FREQ=YEARLY;BYDAY=4TH",              // no month
-            "FREQ=YEARLY;BYMONTHDAY=15",          // the 15th of every month
-            "FREQ=WEEKLY;BYDAY=2WE",              // ordinal in a weekly rule
+            "FREQ=MONTHLY;BYDAY=MO", // every Monday of the month
+            "FREQ=MONTHLY;BYDAY=-2FR", // second to last
+            "FREQ=YEARLY;BYDAY=4TH", // no month
+            "FREQ=YEARLY;BYMONTHDAY=15", // the 15th of every month
+            "FREQ=WEEKLY;BYDAY=2WE", // ordinal in a weekly rule
             "FREQ=DAILY;BYDAY=MO,TU",
             "FREQ=MONTHLY;BYMONTHDAY=-1",
             "FREQ=MONTHLY;BYMONTHDAY=1,15",

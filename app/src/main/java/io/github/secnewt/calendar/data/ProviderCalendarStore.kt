@@ -32,7 +32,9 @@ class ProviderCalendarStore(
     override fun calendars(): List<CalendarInfo> = resolver.query(
         Calendars.CONTENT_URI,
         arrayOf(Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.CALENDAR_COLOR, Calendars.CALENDAR_ACCESS_LEVEL, Calendars.VISIBLE),
-        null, null, "${Calendars.CALENDAR_DISPLAY_NAME} ASC",
+        null,
+        null,
+        "${Calendars.CALENDAR_DISPLAY_NAME} ASC",
     ).orEmpty { c ->
         CalendarInfo(
             id = c.getLong(0),
@@ -50,9 +52,19 @@ class ProviderCalendarStore(
         }.build()
         return resolver.query(
             uri,
-            arrayOf(Instances.EVENT_ID, Instances.CALENDAR_ID, Instances.TITLE, Instances.BEGIN, Instances.END,
-                Instances.ALL_DAY, Instances.EVENT_LOCATION, Instances.RRULE),
-            "${Instances.VISIBLE} = 1", null, "${Instances.BEGIN} ASC",
+            arrayOf(
+                Instances.EVENT_ID,
+                Instances.CALENDAR_ID,
+                Instances.TITLE,
+                Instances.BEGIN,
+                Instances.END,
+                Instances.ALL_DAY,
+                Instances.EVENT_LOCATION,
+                Instances.RRULE,
+            ),
+            "${Instances.VISIBLE} = 1",
+            null,
+            "${Instances.BEGIN} ASC",
         ).orEmpty { c ->
             Occurrence(
                 eventId = c.getLong(0),
@@ -70,14 +82,21 @@ class ProviderCalendarStore(
     override fun event(id: Long): EventDraft? {
         val draft = resolver.query(
             ContentUris.withAppendedId(Events.CONTENT_URI, id),
-            arrayOf(Events.CALENDAR_ID, Events.TITLE, Events.EVENT_LOCATION, Events.DESCRIPTION,
-                Events.DTSTART, Events.DTEND, Events.DURATION, Events.ALL_DAY, Events.RRULE, Events.EVENT_TIMEZONE),
-            null, null, null,
+            arrayOf(
+                Events.CALENDAR_ID, Events.TITLE, Events.EVENT_LOCATION, Events.DESCRIPTION,
+                Events.DTSTART, Events.DTEND, Events.DURATION, Events.ALL_DAY, Events.RRULE, Events.EVENT_TIMEZONE,
+            ),
+            null,
+            null,
+            null,
         ).orEmpty { c ->
             val allDay = c.getInt(7) == 1
             val start = c.getLong(4)
-            val end = if (!c.isNull(5)) c.getLong(5)
-                else start + (ProviderRules.durationMillis(c.getString(6)) ?: if (allDay) DAY else HOUR)
+            val end = if (!c.isNull(5)) {
+                c.getLong(5)
+            } else {
+                start + (ProviderRules.durationMillis(c.getString(6)) ?: if (allDay) DAY else HOUR)
+            }
             val z = if (allDay) ZoneOffset.UTC else zone()
             EventDraft(
                 id = id,
@@ -127,10 +146,13 @@ class ProviderCalendarStore(
     }
 
     override fun skip(eventId: Long, occurrenceBegin: Long) {
-        insertException(eventId, ContentValues().apply {
-            put(Events.ORIGINAL_INSTANCE_TIME, occurrenceBegin)
-            put(Events.STATUS, Events.STATUS_CANCELED)
-        })
+        insertException(
+            eventId,
+            ContentValues().apply {
+                put(Events.ORIGINAL_INSTANCE_TIME, occurrenceBegin)
+                put(Events.STATUS, Events.STATUS_CANCELED)
+            },
+        )
     }
 
     override fun delete(eventId: Long, scope: SeriesScope, occurrenceBegin: Long?) {
@@ -177,7 +199,9 @@ class ProviderCalendarStore(
         val rule = ProviderRules.endBefore(original.rrule!!, occurrenceBegin, original.allDay)
         resolver.update(
             ContentUris.withAppendedId(Events.CONTENT_URI, id),
-            ContentValues().apply { put(Events.RRULE, rule) }, null, null,
+            ContentValues().apply { put(Events.RRULE, rule) },
+            null,
+            null,
         )
     }
 
@@ -207,18 +231,24 @@ class ProviderCalendarStore(
     }
 
     private fun reminders(eventId: Long): List<Int> = resolver.query(
-        Reminders.CONTENT_URI, arrayOf(Reminders.MINUTES),
-        "${Reminders.EVENT_ID} = ?", arrayOf(eventId.toString()), "${Reminders.MINUTES} ASC",
+        Reminders.CONTENT_URI,
+        arrayOf(Reminders.MINUTES),
+        "${Reminders.EVENT_ID} = ?",
+        arrayOf(eventId.toString()),
+        "${Reminders.MINUTES} ASC",
     ).orEmpty { it.getInt(0) }
 
     private fun setReminders(eventId: Long, minutes: List<Int>) {
         resolver.delete(Reminders.CONTENT_URI, "${Reminders.EVENT_ID} = ?", arrayOf(eventId.toString()))
         for (m in minutes.distinct()) {
-            resolver.insert(Reminders.CONTENT_URI, ContentValues().apply {
-                put(Reminders.EVENT_ID, eventId)
-                put(Reminders.MINUTES, m)
-                put(Reminders.METHOD, Reminders.METHOD_ALERT)
-            })
+            resolver.insert(
+                Reminders.CONTENT_URI,
+                ContentValues().apply {
+                    put(Reminders.EVENT_ID, eventId)
+                    put(Reminders.MINUTES, m)
+                    put(Reminders.METHOD, Reminders.METHOD_ALERT)
+                },
+            )
         }
     }
 

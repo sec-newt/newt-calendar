@@ -4,14 +4,14 @@ import io.github.secnewt.calendar.data.CalendarInfo
 import io.github.secnewt.calendar.data.EventDraft
 import io.github.secnewt.calendar.data.SeriesScope
 import io.github.secnewt.calendar.importing.IncomingEvent
-import java.time.DayOfWeek.THURSDAY
-import java.time.DayOfWeek.TUESDAY
-import java.time.LocalDate
-import java.time.LocalDateTime
 import io.github.secnewt.calendar.repeat.NthWeekday
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.DayOfWeek.THURSDAY
+import java.time.DayOfWeek.TUESDAY
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 class EditorLogicTest {
     private fun t(s: String) = LocalDateTime.parse(s)
@@ -64,7 +64,9 @@ class EditorLogicTest {
     @Test fun draftFromKeepsWhatWasSent() {
         val d = draftFrom(
             IncomingEvent("Concert", "Example Hall", "Row F", t("2026-12-28T19:00"), t("2026-12-28T22:00"), false, "FREQ=YEARLY", listOf(60)),
-            three, t("2026-12-17T13:20"), preferred = 3,
+            three,
+            t("2026-12-17T13:20"),
+            preferred = 3,
         )!!
         assertEquals(EventDraft(null, 3, "Concert", "Example Hall", "Row F", t("2026-12-28T19:00"), t("2026-12-28T22:00"), false, "FREQ=YEARLY", listOf(60)), d)
     }

@@ -2,12 +2,7 @@ package io.github.secnewt.calendar.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -15,14 +10,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,7 +58,11 @@ object Words {
     /** "Friday 18 December". */
     fun longDate(d: LocalDate): String = "${day(d.dayOfWeek)} ${d.dayOfMonth} ${month(d)}"
 
-    fun events(n: Int): String = when (n) { 0 -> "no events"; 1 -> "1 event"; else -> "$n events" }
+    fun events(n: Int): String = when (n) {
+        0 -> "no events";
+        1 -> "1 event";
+        else -> "$n events"
+    }
 }
 
 /** The calendar colors that fit the theme showing: Black ICE, Tokyo Night, or Tokyo Night Day. */
@@ -136,8 +140,10 @@ fun AddEventButton(date: LocalDate, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.material3.Icon(
-            androidx.compose.material.icons.Icons.Filled.Add, contentDescription = null,
-            tint = io.github.secnewt.ui.onNewtGradient(), modifier = Modifier.size(34.dp),
+            androidx.compose.material.icons.Icons.Filled.Add,
+            contentDescription = null,
+            tint = io.github.secnewt.ui.onNewtGradient(),
+            modifier = Modifier.size(34.dp),
         )
     }
 }
