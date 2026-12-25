@@ -13,14 +13,14 @@ import io.github.secnewt.calendar.importing.IcsImport
 import io.github.secnewt.calendar.importing.IncomingEvent
 import io.github.secnewt.test.newtScreenshot
 import io.github.secnewt.ui.NewtTheme
-import java.time.LocalDate
-import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -51,8 +51,11 @@ class ImportScreenTest {
     private fun show(content: @Composable () -> Unit) = composeRule.setContent { NewtTheme(darkTheme = true) { content() } }
 
     @Test fun importDark() = composeRule.newtScreenshot("import-dark", dark = true) { Import() }
+
     @Test fun importLight() = composeRule.newtScreenshot("import-light", dark = false) { Import() }
+
     @Test fun import200pct() = composeRule.newtScreenshot("import-200pct", dark = true, fontScale = 2f) { Import() }
+
     @Test fun importProblemDark() = composeRule.newtScreenshot("import-problem-dark", dark = true) {
         Import(IcsImport(emptyList(), "There are no events in this file."))
     }

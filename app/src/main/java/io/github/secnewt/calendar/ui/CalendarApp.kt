@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,6 +17,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,11 +27,8 @@ import io.github.secnewt.calendar.data.CalendarStore
 import io.github.secnewt.calendar.data.EventDraft
 import io.github.secnewt.calendar.data.Occurrence
 import io.github.secnewt.calendar.importing.BatchSaver
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import io.github.secnewt.ui.NewtButton
 import io.github.secnewt.calendar.nav.Destination
+import io.github.secnewt.ui.NewtButton
 import io.github.secnewt.ui.newtContainerColor
 import java.time.LocalDate
 import java.time.ZoneId
@@ -113,7 +113,10 @@ fun CalendarApp(
             }
             is Destination.New -> {
                 settings = false
-                editId = null; editBegin = null; editDate = null; duplicating = false
+                editId = null
+                editBegin = null
+                editDate = null
+                duplicating = false
                 editIncoming = true
                 editSession++
                 editing = true
@@ -124,7 +127,11 @@ fun CalendarApp(
                 editing = false
                 val event = store.event(destination.id)
                 if (event != null && store.calendars().any { it.id == event.calendarId && it.writable }) {
-                    editId = destination.id; editBegin = null; editDate = null; duplicating = false; editIncoming = false
+                    editId = destination.id
+                    editBegin = null
+                    editDate = null
+                    duplicating = false
+                    editIncoming = false
                     editSession++
                     editing = true
                 }
@@ -144,13 +151,31 @@ fun CalendarApp(
     }
 
     val onNewEvent = { date: LocalDate ->
-        editSession++; editIncoming = false; editId = null; editBegin = null; editDate = date; duplicating = false; editing = true
+        editSession++
+        editIncoming = false
+        editId = null
+        editBegin = null
+        editDate = date
+        duplicating = false
+        editing = true
     }
     val onEdit = { event: EventDraft, begin: Long? ->
-        editSession++; editIncoming = false; editId = event.id; editBegin = begin; editDate = null; duplicating = false; editing = true
+        editSession++
+        editIncoming = false
+        editId = event.id
+        editBegin = begin
+        editDate = null
+        duplicating = false
+        editing = true
     }
     val onDuplicate = { event: EventDraft, begin: Long? ->
-        editSession++; editIncoming = false; editId = event.id; editBegin = begin; editDate = null; duplicating = true; editing = true
+        editSession++
+        editIncoming = false
+        editId = event.id
+        editBegin = begin
+        editDate = null
+        duplicating = true
+        editing = true
     }
 
     // A file's events still being added after its screen was left: say how it ended if it failed.
@@ -188,11 +213,13 @@ fun CalendarApp(
         BackHandler { close() }
         Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                key(editSession) { EditorScreen(
-                    store, editId, editBegin, editDate, close, colors, zone,
-                    java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), duplicating,
-                    prefill = prefill, defaultCalendarId = defaultCalendar,
-                ) }
+                key(editSession) {
+                    EditorScreen(
+                        store, editId, editBegin, editDate, close, colors, zone,
+                        java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), duplicating,
+                        prefill = prefill, defaultCalendarId = defaultCalendar,
+                    )
+                }
             }
         }
         return
@@ -204,18 +231,20 @@ fun CalendarApp(
         Surface(Modifier.fillMaxSize(), color = newtContainerColor(), contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
                 // One import per link: a new file starts with its own warning and its own result.
-                key(appliedKey) { ImportScreen(
-                    store, file, colors, java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), defaultCalendar, batch,
-                    session = appliedKey,
-                    onBack = { showingImport = false },
-                    onAdded = { day ->
-                        showingImport = false
-                        openId = null
-                        tab = Tab.MONTH
-                        focus = day
-                        monthVersion++
-                    },
-                ) }
+                key(appliedKey) {
+                    ImportScreen(
+                        store, file, colors, java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), zone), defaultCalendar, batch,
+                        session = appliedKey,
+                        onBack = { showingImport = false },
+                        onAdded = { day ->
+                            showingImport = false
+                            openId = null
+                            tab = Tab.MONTH
+                            focus = day
+                            monthVersion++
+                        },
+                    )
+                }
             }
         }
         return
@@ -251,8 +280,12 @@ fun CalendarApp(
     }
     val menu = @Composable {
         ViewMenu(
-            tab, { tab = it },
-            onToday = { focus = today; monthVersion++ },
+            tab,
+            { tab = it },
+            onToday = {
+                focus = today
+                monthVersion++
+            },
             onSettings = { settings = true },
         )
     }

@@ -1,5 +1,7 @@
 package io.github.secnewt.calendar.repeat
 
+import org.junit.Assert.assertEquals
+import org.junit.Test
 import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.SUNDAY
 import java.time.DayOfWeek.THURSDAY
@@ -9,8 +11,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Month
 import java.time.ZoneId
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class ReadbackTest {
     private val chicago = ZoneId.of("America/Chicago")

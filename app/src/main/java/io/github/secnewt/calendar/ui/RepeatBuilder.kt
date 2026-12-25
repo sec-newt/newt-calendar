@@ -13,10 +13,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.secnewt.calendar.editor.SUNDAY_FIRST
@@ -39,14 +39,22 @@ import java.time.Month
 import java.time.ZoneId
 
 private enum class Repeats(val label: String, val freq: Freq?) {
-    NONE("Doesn't repeat", null), DAILY("Daily", Freq.DAILY), WEEKLY("Weekly", Freq.WEEKLY),
-    MONTHLY("Monthly", Freq.MONTHLY), YEARLY("Yearly", Freq.YEARLY),
+    NONE("Doesn't repeat", null),
+    DAILY("Daily", Freq.DAILY),
+    WEEKLY("Weekly", Freq.WEEKLY),
+    MONTHLY("Monthly", Freq.MONTHLY),
+    YEARLY("Yearly", Freq.YEARLY),
 }
 
 private enum class EndKind(val label: String) { NEVER("Never"), DATE("On a date"), COUNT("After N times") }
 private enum class MonthMode(val label: String) { DAY("On day …"), POSITION("On the…") }
 
-private fun unitWord(freq: Freq) = when (freq) { Freq.DAILY -> "day"; Freq.WEEKLY -> "week"; Freq.MONTHLY -> "month"; Freq.YEARLY -> "year" }
+private fun unitWord(freq: Freq) = when (freq) {
+    Freq.DAILY -> "day";
+    Freq.WEEKLY -> "week";
+    Freq.MONTHLY -> "month";
+    Freq.YEARLY -> "year"
+}
 
 /**
  * Builds a repeat in the order Every [N] [unit] → On … → Until …, with the plain-English
@@ -102,7 +110,9 @@ fun RepeatBuilder(
         val unit = unitWord(rule.freq)
         Stepper(
             text = if (rule.interval == 1) "Every $unit" else "Every ${rule.interval} ${unit}s",
-            value = rule.interval, range = 1..99, onChange = { set(rule.copy(interval = it)) },
+            value = rule.interval,
+            range = 1..99,
+            onChange = { set(rule.copy(interval = it)) },
             what = "${unit}s between",
         )
 
@@ -129,19 +139,30 @@ fun RepeatBuilder(
 
         // Until …
         FieldLabel("Until")
-        val endKind = when (rule.end) { End.Never -> EndKind.NEVER; is End.Until -> EndKind.DATE; is End.Count -> EndKind.COUNT }
+        val endKind = when (rule.end) {
+            End.Never -> EndKind.NEVER;
+            is End.Until -> EndKind.DATE;
+            is End.Count -> EndKind.COUNT
+        }
         NewtChoice(EndKind.entries, endKind, { it.label }, { k ->
-            set(rule.copy(end = when (k) {
-                EndKind.NEVER -> End.Never
-                EndKind.DATE -> End.Until(start.toLocalDate().plusMonths(6))
-                EndKind.COUNT -> End.Count(10)
-            }))
+            set(
+                rule.copy(
+                    end = when (k) {
+                        EndKind.NEVER -> End.Never
+                        EndKind.DATE -> End.Until(start.toLocalDate().plusMonths(6))
+                        EndKind.COUNT -> End.Count(10)
+                    },
+                ),
+            )
         })
         when (val end = rule.end) {
             is End.Until -> DateButton(end.date, "Last date", { set(rule.copy(end = End.Until(it))) }, Modifier.fillMaxWidth())
             is End.Count -> Stepper(
                 text = if (end.times == 1) "Once" else "${end.times} times",
-                value = end.times, range = 1..999, onChange = { set(rule.copy(end = End.Count(it))) }, what = "times",
+                value = end.times,
+                range = 1..999,
+                onChange = { set(rule.copy(end = End.Count(it))) },
+                what = "times",
             )
             End.Never -> Unit
         }
@@ -175,7 +196,10 @@ private fun MonthDayOrPosition(rule: RepeatRule, startDate: LocalDate, set: (Rep
         val day = rule.monthDay ?: startDate.dayOfMonth
         Stepper(
             text = "On the ${ordinal(day)}",
-            value = day, range = 1..31, onChange = { set(rule.copy(monthDay = it)) }, what = "day of the month",
+            value = day,
+            range = 1..31,
+            onChange = { set(rule.copy(monthDay = it)) },
+            what = "day of the month",
         )
         if (day > 28) {
             Text("Months without a ${ordinal(day)} are skipped.", style = MaterialTheme.typography.titleMedium)

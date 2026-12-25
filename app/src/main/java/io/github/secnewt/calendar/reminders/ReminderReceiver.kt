@@ -61,7 +61,10 @@ class ReminderReceiver : BroadcastReceiver() {
             .setData(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, alert.eventId))
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, alert.begin)
         val tap = PendingIntent.getActivity(
-            context, alert.id.toInt(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            context,
+            alert.id.toInt(),
+            open,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
@@ -77,13 +80,19 @@ class ReminderReceiver : BroadcastReceiver() {
 
     private fun dueAlerts(context: Context, now: Long): List<Alert> {
         val columns = arrayOf(
-            CalendarAlerts._ID, CalendarAlerts.EVENT_ID, CalendarAlerts.BEGIN, CalendarAlerts.TITLE,
-            CalendarAlerts.EVENT_LOCATION, CalendarAlerts.ALL_DAY,
+            CalendarAlerts._ID,
+            CalendarAlerts.EVENT_ID,
+            CalendarAlerts.BEGIN,
+            CalendarAlerts.TITLE,
+            CalendarAlerts.EVENT_LOCATION,
+            CalendarAlerts.ALL_DAY,
         )
         val where = "${CalendarAlerts.STATE} IN (?, ?) AND ${CalendarAlerts.ALARM_TIME} <= ? AND ${CalendarAlerts.ALARM_TIME} > ?"
         val args = arrayOf(
-            CalendarAlerts.STATE_SCHEDULED.toString(), CalendarAlerts.STATE_FIRED.toString(),
-            now.toString(), (now - KEEP_MILLIS).toString(),
+            CalendarAlerts.STATE_SCHEDULED.toString(),
+            CalendarAlerts.STATE_FIRED.toString(),
+            now.toString(),
+            (now - KEEP_MILLIS).toString(),
         )
         val found = mutableListOf<Alert>()
         context.contentResolver.query(CalendarAlerts.CONTENT_URI, columns, where, args, null)?.use { c ->
@@ -105,8 +114,10 @@ class ReminderReceiver : BroadcastReceiver() {
         val values = ContentValues().apply { put(CalendarAlerts.STATE, CalendarAlerts.STATE_FIRED) }
         try {
             context.contentResolver.update(
-                ContentUris.withAppendedId(CalendarAlerts.CONTENT_URI, id), values,
-                "${CalendarAlerts.STATE} = ?", arrayOf(CalendarAlerts.STATE_SCHEDULED.toString()),
+                ContentUris.withAppendedId(CalendarAlerts.CONTENT_URI, id),
+                values,
+                "${CalendarAlerts.STATE} = ?",
+                arrayOf(CalendarAlerts.STATE_SCHEDULED.toString()),
             )
         } catch (_: SecurityException) {
             // No write access: the notification is still shown, and remembered here.
@@ -117,6 +128,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     companion object {
         const val CHANNEL = "event_reminders"
+
         /** An alert older than this is not shown (the phone was off); shown ones are forgotten after it. */
         const val KEEP_MILLIS = 24 * 60 * 60 * 1000L
     }

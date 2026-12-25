@@ -12,6 +12,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import io.github.secnewt.calendar.colors.ColorMode
@@ -20,20 +23,17 @@ import io.github.secnewt.calendar.data.CalendarInfo
 import io.github.secnewt.calendar.data.FakeCalendarStore
 import io.github.secnewt.calendar.data.Occurrence
 import io.github.secnewt.test.newtScreenshot
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.swipeRight
 import io.github.secnewt.ui.NewtTheme
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -44,12 +44,20 @@ class MonthScreenTest {
     @Composable
     private fun Month(store: FakeCalendarStore = SampleCalendar.store(), selected: LocalDate = LocalDate.parse("2026-12-18")) {
         val colors = resolveColors(
-            SampleCalendar.calendars.associate { it.id to it.color }, ColorMode.THEME_MATCHED, themePalette(), emptyMap(),
+            SampleCalendar.calendars.associate { it.id to it.color },
+            ColorMode.THEME_MATCHED,
+            themePalette(),
+            emptyMap(),
         )
         OnBackground {
             MonthScreen(
-                store, colors, SampleCalendar.today, SampleCalendar.now, {},
-                zone = SampleCalendar.zone, initialSelected = selected,
+                store,
+                colors,
+                SampleCalendar.today,
+                SampleCalendar.now,
+                {},
+                zone = SampleCalendar.zone,
+                initialSelected = selected,
             )
         }
     }
@@ -148,8 +156,14 @@ class MonthScreenTest {
     @Test fun opensOnTheChosenView() {
         show {
             CalendarApp(
-                SampleCalendar.store(), hasPermission = true, onAskPermission = {}, today = SampleCalendar.today, now = SampleCalendar.now,
-                zone = SampleCalendar.zone, startTab = Tab.DAY, destinationKey = 1,
+                SampleCalendar.store(),
+                hasPermission = true,
+                onAskPermission = {},
+                today = SampleCalendar.today,
+                now = SampleCalendar.now,
+                zone = SampleCalendar.zone,
+                startTab = Tab.DAY,
+                destinationKey = 1,
             )
         }
         composeRule.onNodeWithContentDescription("Menu, Day view").assertExists()

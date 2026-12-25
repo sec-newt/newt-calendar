@@ -1,11 +1,11 @@
 package io.github.secnewt.calendar.reminders
 
+import org.junit.Assert.assertEquals
+import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class ReminderTextTest {
     private val zone = ZoneId.of("America/Chicago")
