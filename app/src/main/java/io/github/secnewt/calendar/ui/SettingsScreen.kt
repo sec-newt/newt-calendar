@@ -72,66 +72,72 @@ fun SettingsScreen(
     val resolved = resolveColors(calendars.associate { it.id to it.color }, mode, palette, overrides)
     // Top bar: ← and the title, staying put while the settings scroll.
     Column {
-    Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
-        Text("Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-    }
-    Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
+        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+            Text("Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            FieldLabel("Opens on")
+            NewtChoice(
+                Tab.entries,
+                startTab,
+                { it.label },
+                onStartTab,
+                Modifier.fillMaxWidth(),
+                explanation = "The view the app shows when you open it.",
+            )
 
-        FieldLabel("Opens on")
-        NewtChoice(
-            Tab.entries, startTab, { it.label }, onStartTab,
-            Modifier.fillMaxWidth(),
-            explanation = "The view the app shows when you open it.",
-        )
+            val writable = calendars.filter { it.writable }
+            if (writable.size > 1) {
+                FieldLabel("New events go in")
+                CalendarField(writable, (pickCalendar(writable, defaultCalendar) ?: writable.first()).id, resolved, onDefaultCalendar)
+                Text(
+                    "The calendar a new event starts in, including events added from other apps and files. You can still change it on each event.",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
 
-        val writable = calendars.filter { it.writable }
-        if (writable.size > 1) {
-            FieldLabel("New events go in")
-            CalendarField(writable, (pickCalendar(writable, defaultCalendar) ?: writable.first()).id, resolved, onDefaultCalendar)
+            FieldLabel("Calendar colors")
+            NewtChoice(
+                ColorMode.entries,
+                mode,
+                { it.label },
+                onMode,
+                Modifier.fillMaxWidth(),
+                explanation = "Match the theme swaps each calendar's color for the nearest one that suits this theme.",
+            )
             Text(
-                "The calendar a new event starts in, including events added from other apps and files. You can still change it on each event.",
+                "Pick a color for one calendar below. Picks are kept on this phone only.",
                 style = MaterialTheme.typography.bodyLarge,
             )
-        }
 
-        FieldLabel("Calendar colors")
-        NewtChoice(
-            ColorMode.entries, mode, { it.label }, onMode,
-            Modifier.fillMaxWidth(),
-            explanation = "Match the theme swaps each calendar's color for the nearest one that suits this theme.",
-        )
-        Text(
-            "Pick a color for one calendar below. Picks are kept on this phone only.",
-            style = MaterialTheme.typography.bodyLarge,
-        )
-
-        for (calendar in calendars) {
-            val picked = overrides[calendar.id]
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CalendarTag(calendar.name, resolved[calendar.id] ?: calendar.color, Modifier.semantics { heading() })
-                FlowRow(
-                    Modifier.selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    val choices = (palette.map { it to colorName(it) } + (calendar.color to "original ${colorName(calendar.color)}"))
-                    for ((color, name) in choices) {
-                        Swatch(color, picked == color, "${calendar.name}: $name") { onOverride(calendar.id, color) }
+            for (calendar in calendars) {
+                val picked = overrides[calendar.id]
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CalendarTag(calendar.name, resolved[calendar.id] ?: calendar.color, Modifier.semantics { heading() })
+                    FlowRow(
+                        Modifier.selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        val choices = (palette.map { it to colorName(it) } + (calendar.color to "original ${colorName(calendar.color)}"))
+                        for ((color, name) in choices) {
+                            Swatch(color, picked == color, "${calendar.name}: $name") { onOverride(calendar.id, color) }
+                        }
                     }
-                }
-                if (picked != null) {
-                    NewtButton(
-                        "Reset", { onOverride(calendar.id, null) },
-                        Modifier.semantics { contentDescription = "Reset ${calendar.name} to the automatic color" },
-                    )
+                    if (picked != null) {
+                        NewtButton(
+                            "Reset",
+                            { onOverride(calendar.id, null) },
+                            Modifier.semantics { contentDescription = "Reset ${calendar.name} to the automatic color" },
+                        )
+                    }
                 }
             }
         }
-    }
     }
 }
 

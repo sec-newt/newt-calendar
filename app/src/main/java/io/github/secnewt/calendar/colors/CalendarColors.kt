@@ -15,11 +15,23 @@ enum class ColorMode { THEME_MATCHED, ORIGINAL }
 object Palettes {
     /** From the Black ICE design table. Violet and magenta can't hold 7:1 text; see [holdsText]. */
     val blackIce: List<Int> = listOf(
-        0xFF00F0FF, 0xFF39FF5A, 0xFFA855FF, 0xFFFF2BD6, 0xFFFFB340, 0xFFFF8494, 0xFFF5E900,
+        0xFF00F0FF,
+        0xFF39FF5A,
+        0xFFA855FF,
+        0xFFFF2BD6,
+        0xFFFFB340,
+        0xFFFF8494,
+        0xFFF5E900,
     ).map { it.toInt() }
 
     val tokyoNight: List<Int> = listOf(
-        0xFF85ABF8, 0xFFBB9AF7, 0xFF7DCFFF, 0xFF9ECE6A, 0xFFFF7A93, 0xFFE0AF68, 0xFFFF9E64,
+        0xFF85ABF8,
+        0xFFBB9AF7,
+        0xFF7DCFFF,
+        0xFF9ECE6A,
+        0xFFFF7A93,
+        0xFFE0AF68,
+        0xFFFF9E64,
     ).map { it.toInt() }
 
     /**
@@ -27,7 +39,13 @@ object Palettes {
      * Every one holds white text at 7:1 or more and stands out from the light background.
      */
     val tokyoNightDay: List<Int> = listOf(
-        0xFF1A43A3, 0xFF5E33B0, 0xFF00597A, 0xFF2F5E14, 0xFF94102A, 0xFF6E4C00, 0xFF8F3A00,
+        0xFF1A43A3,
+        0xFF5E33B0,
+        0xFF00597A,
+        0xFF2F5E14,
+        0xFF94102A,
+        0xFF6E4C00,
+        0xFF8F3A00,
     ).map { it.toInt() }
 }
 

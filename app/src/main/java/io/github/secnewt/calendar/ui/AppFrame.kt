@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -63,8 +63,14 @@ fun ViewMenu(tab: Tab, onTab: (Tab) -> Unit, onToday: () -> Unit, onSettings: ()
                 }
             }
             HorizontalDivider()
-            MenuItem("Go to today", Icons.Filled.DateRange) { open = false; onToday() }
-            MenuItem("Settings", Icons.Filled.Settings) { open = false; onSettings() }
+            MenuItem("Go to today", Icons.Filled.DateRange) {
+                open = false
+                onToday()
+            }
+            MenuItem("Settings", Icons.Filled.Settings) {
+                open = false
+                onSettings()
+            }
         }
     }
 }
@@ -90,7 +96,12 @@ fun MoreMenu(description: String, actions: List<MoreAction>) {
     Box {
         RoundIconButton(Icons.Filled.MoreVert, description, { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            for (a in actions) MenuItem(a.label, a.icon) { open = false; a.onClick() }
+            for (a in actions) {
+                MenuItem(a.label, a.icon) {
+                    open = false
+                    a.onClick()
+                }
+            }
         }
     }
 }

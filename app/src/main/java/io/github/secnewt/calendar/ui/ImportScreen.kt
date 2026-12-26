@@ -16,10 +16,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -111,7 +111,10 @@ fun ImportScreen(
             Text("This file has $count.", style = MaterialTheme.typography.titleLarge)
 
             FieldLabel("Calendar")
-            CalendarField(calendars, target ?: -1L, colors) { calendarId = it; if (problem == "Pick a calendar first.") problem = file.problem }
+            CalendarField(calendars, target ?: -1L, colors) {
+                calendarId = it
+                if (problem == "Pick a calendar first.") problem = file.problem
+            }
 
             NewtPrimaryButton(
                 when {
@@ -119,7 +122,8 @@ fun ImportScreen(
                     otherRunning -> "Still adding the last file…"
                     else -> "Add $count"
                 },
-                ::add, Modifier.fillMaxWidth(),
+                ::add,
+                Modifier.fillMaxWidth(),
             )
 
             FieldLabel("In the file")
@@ -145,8 +149,11 @@ private fun whenWords(e: IncomingEvent): String {
     val repeats = if (e.rrule != null) ", repeats" else ""
     return if (e.allDay) {
         val last = end.toLocalDate().minusDays(1)
-        if (last <= start.toLocalDate()) "${Words.shortDate(start.toLocalDate())}, all day$repeats"
-        else "${Words.shortDate(start.toLocalDate())} to ${Words.shortDate(last)}, all day$repeats"
+        if (last <= start.toLocalDate()) {
+            "${Words.shortDate(start.toLocalDate())}, all day$repeats"
+        } else {
+            "${Words.shortDate(start.toLocalDate())} to ${Words.shortDate(last)}, all day$repeats"
+        }
     } else if (end.toLocalDate() == start.toLocalDate()) {
         "${Words.shortDate(start.toLocalDate())}, ${Words.time(start)} to ${Words.time(end)}$repeats"
     } else {

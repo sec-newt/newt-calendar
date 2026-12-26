@@ -1,12 +1,12 @@
 package io.github.secnewt.calendar.data
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
 
 class ProviderRulesTest {
     private val chicago = ZoneId.of("America/Chicago")

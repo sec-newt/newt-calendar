@@ -11,12 +11,12 @@ import androidx.lifecycle.viewModelScope
 import io.github.secnewt.calendar.data.CalendarStore
 import io.github.secnewt.calendar.data.EventDraft
 import io.github.secnewt.calendar.nav.Destination
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** A real invite is a few KB; this leaves room for a big series. */
 const val MAX_FILE_BYTES = 512 * 1024
@@ -30,6 +30,7 @@ class IncomingModel : ViewModel() {
     var destination by mutableStateOf<Destination>(Destination.Start)
         private set
     var key by mutableIntStateOf(0)
+
     /** False until MainActivity has set this up once, so a rebuilt screen doesn't open the link again. */
     var started = false
     val saver = BatchSaver(viewModelScope)
@@ -80,6 +81,7 @@ class BatchSaver(private val scope: CoroutineScope) {
 
     var running by mutableStateOf(false)
         private set
+
     /** The import that started the run going now, so only its screen shows "Adding…". */
     var runningSession by mutableIntStateOf(-1)
         private set

@@ -17,12 +17,16 @@ sealed interface Destination {
     /** No link: the app's own start, on the view picked in Settings ("Opens on"). */
     data object Start : Destination
     data class Month(val date: LocalDate) : Destination
+
     /** [begin] picks the occurrence of a repeating event, when the sender gave one. */
     data class Event(val id: Long, val begin: Long?) : Destination
+
     /** The editor, filled in with what another app sent ("Add to calendar"). Nothing is saved until Save. */
     data class New(val event: IncomingEvent) : Destination
+
     /** The editor on an event that is already in the calendar. */
     data class Edit(val id: Long) : Destination
+
     /** A calendar file with several events (or none): the list to add, or why there's nothing. */
     data class Import(val file: IcsImport) : Destination
 }
@@ -77,7 +81,9 @@ private fun calendarPath(uri: Uri?): Pair<String, Long>? {
 fun calendarFile(intent: Intent?, ownPackage: String): Uri? {
     val uri: Uri? = when (intent?.action) {
         Intent.ACTION_VIEW -> intent.data
-        Intent.ACTION_SEND -> @Suppress("DEPRECATION") (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)
+        Intent.ACTION_SEND ->
+            @Suppress("DEPRECATION")
+            (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)
         else -> null
     }
     if (uri == null || uri.scheme != "content") return null

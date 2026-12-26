@@ -16,13 +16,13 @@ import io.github.secnewt.calendar.data.SeriesScope
 import io.github.secnewt.calendar.nav.Destination
 import io.github.secnewt.test.newtScreenshot
 import io.github.secnewt.ui.NewtTheme
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
-import org.junit.Test
 import org.junit.Rule
+import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -48,8 +48,11 @@ class EventDetailsScreenTest {
     private fun show(content: @Composable () -> Unit) = composeRule.setContent { NewtTheme(darkTheme = true) { content() } }
 
     @Test fun detailsDark() = composeRule.newtScreenshot("details-dark", dark = true) { Details("Dentist") }
+
     @Test fun detailsLight() = composeRule.newtScreenshot("details-light", dark = false) { Details("Dentist") }
+
     @Test fun details200pct() = composeRule.newtScreenshot("details-200pct", dark = true, fontScale = 2f) { Details("Dentist") }
+
     @Test fun detailsRepeatDark() = composeRule.newtScreenshot("details-repeat-dark", dark = true) { Details("5th Wed fellowship") }
 
     @Test fun detailsShowsEverything() {
@@ -168,9 +171,14 @@ class EventDetailsScreenTest {
         val store = SampleCalendar.store()
         show {
             CalendarApp(
-                store, hasPermission = true, onAskPermission = {},
-                today = SampleCalendar.today, now = SampleCalendar.now, zone = SampleCalendar.zone,
-                destination = Destination.Event(SampleCalendar.id("Dentist"), null), destinationKey = 1,
+                store,
+                hasPermission = true,
+                onAskPermission = {},
+                today = SampleCalendar.today,
+                now = SampleCalendar.now,
+                zone = SampleCalendar.zone,
+                destination = Destination.Event(SampleCalendar.id("Dentist"), null),
+                destinationKey = 1,
             )
         }
         composeRule.onNodeWithContentDescription("More actions for Dentist").performClick()
@@ -198,8 +206,12 @@ class EventDetailsScreenTest {
     @Test fun tappingAnEventOpensDetailsAndBackReturns() {
         show {
             CalendarApp(
-                SampleCalendar.store(), hasPermission = true, onAskPermission = {},
-                today = SampleCalendar.today, now = SampleCalendar.now, zone = SampleCalendar.zone,
+                SampleCalendar.store(),
+                hasPermission = true,
+                onAskPermission = {},
+                today = SampleCalendar.today,
+                now = SampleCalendar.now,
+                zone = SampleCalendar.zone,
             )
         }
         composeRule.onNodeWithContentDescription("Friday 18 December, 4 events").performClick()
@@ -212,9 +224,14 @@ class EventDetailsScreenTest {
     @Test fun eventLinkOpensDetails() {
         show {
             CalendarApp(
-                SampleCalendar.store(), hasPermission = true, onAskPermission = {},
-                today = SampleCalendar.today, now = SampleCalendar.now, zone = SampleCalendar.zone,
-                destination = Destination.Event(SampleCalendar.id("Dentist"), null), destinationKey = 1,
+                SampleCalendar.store(),
+                hasPermission = true,
+                onAskPermission = {},
+                today = SampleCalendar.today,
+                now = SampleCalendar.now,
+                zone = SampleCalendar.zone,
+                destination = Destination.Event(SampleCalendar.id("Dentist"), null),
+                destinationKey = 1,
             )
         }
         composeRule.onNodeWithText("Main St clinic", substring = true).assertIsDisplayed()
@@ -223,9 +240,14 @@ class EventDetailsScreenTest {
     @Test fun timeLinkOpensThatMonth() {
         show {
             CalendarApp(
-                SampleCalendar.store(), hasPermission = true, onAskPermission = {},
-                today = SampleCalendar.today, now = SampleCalendar.now, zone = SampleCalendar.zone,
-                destination = Destination.Month(LocalDate.parse("2027-02-10")), destinationKey = 1,
+                SampleCalendar.store(),
+                hasPermission = true,
+                onAskPermission = {},
+                today = SampleCalendar.today,
+                now = SampleCalendar.now,
+                zone = SampleCalendar.zone,
+                destination = Destination.Month(LocalDate.parse("2027-02-10")),
+                destinationKey = 1,
             )
         }
         composeRule.onNodeWithText("February 2027").assertIsDisplayed()
@@ -235,8 +257,12 @@ class EventDetailsScreenTest {
     @Test fun dayTabFollowsTheChosenDay() {
         show {
             CalendarApp(
-                SampleCalendar.store(), hasPermission = true, onAskPermission = {},
-                today = SampleCalendar.today, now = SampleCalendar.now, zone = SampleCalendar.zone,
+                SampleCalendar.store(),
+                hasPermission = true,
+                onAskPermission = {},
+                today = SampleCalendar.today,
+                now = SampleCalendar.now,
+                zone = SampleCalendar.zone,
             )
         }
         composeRule.onNodeWithContentDescription("Wednesday 23 December, 1 event").performClick()

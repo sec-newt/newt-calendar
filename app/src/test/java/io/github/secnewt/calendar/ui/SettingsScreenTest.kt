@@ -41,8 +41,14 @@ class SettingsScreenTest {
         var mode by remember { mutableStateOf(ColorMode.THEME_MATCHED) }
         var overrides by remember { mutableStateOf(start) }
         SettingsScreen(
-            SampleCalendar.calendars, mode, overrides, { mode = it },
-            { id, c -> overrides = if (c == null) overrides - id else overrides + (id to c); onSaved(id, c) },
+            SampleCalendar.calendars,
+            mode,
+            overrides,
+            { mode = it },
+            { id, c ->
+                overrides = if (c == null) overrides - id else overrides + (id to c)
+                onSaved(id, c)
+            },
             onBack = {},
         )
     }
@@ -50,7 +56,9 @@ class SettingsScreenTest {
     private fun show(content: @Composable () -> Unit) = composeRule.setContent { NewtTheme(darkTheme = true) { content() } }
 
     @Test fun settingsDark() = composeRule.newtScreenshot("settings-dark", dark = true) { Settings(mapOf(SampleCalendar.MEDICAL to Palettes.tokyoNight[0])) }
+
     @Test fun settingsLight() = composeRule.newtScreenshot("settings-light", dark = false) { Settings() }
+
     @Test fun settings200pct() = composeRule.newtScreenshot("settings-200pct", dark = true, fontScale = 2f) { Settings() }
 
     @Test fun pickingTheNewEventCalendarSavesIt() {
@@ -59,8 +67,17 @@ class SettingsScreenTest {
             OnBackground {
                 var current by remember { mutableStateOf<Long?>(null) }
                 SettingsScreen(
-                    SampleCalendar.calendars, ColorMode.THEME_MATCHED, emptyMap(), {}, { _, _ -> }, onBack = {},
-                    defaultCalendar = current, onDefaultCalendar = { current = it; picked = it },
+                    SampleCalendar.calendars,
+                    ColorMode.THEME_MATCHED,
+                    emptyMap(),
+                    {},
+                    { _, _ -> },
+                    onBack = {},
+                    defaultCalendar = current,
+                    onDefaultCalendar = {
+                        current = it
+                        picked = it
+                    },
                 )
             }
         }

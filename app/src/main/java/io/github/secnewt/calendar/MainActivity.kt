@@ -12,17 +12,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModelProvider
 import io.github.secnewt.calendar.colors.ColorMode
 import io.github.secnewt.calendar.colors.ColorPrefs
 import io.github.secnewt.calendar.data.ProviderCalendarStore
-import io.github.secnewt.calendar.nav.StartPrefs
-import io.github.secnewt.calendar.ui.Tab
-import io.github.secnewt.calendar.nav.route
-import io.github.secnewt.calendar.nav.calendarFile
 import io.github.secnewt.calendar.editor.NewEventPrefs
 import io.github.secnewt.calendar.importing.IncomingModel
-import androidx.lifecycle.ViewModelProvider
+import io.github.secnewt.calendar.nav.StartPrefs
+import io.github.secnewt.calendar.nav.calendarFile
+import io.github.secnewt.calendar.nav.route
 import io.github.secnewt.calendar.ui.CalendarApp
+import io.github.secnewt.calendar.ui.Tab
 import io.github.secnewt.ui.NewtLookTheme
 import io.github.secnewt.ui.NewtTheme
 import io.github.secnewt.ui.rememberFamilyLook
@@ -83,12 +83,24 @@ class MainActivity : ComponentActivity() {
                         destination = incoming.destination,
                         destinationKey = incoming.key,
                         saver = incoming.saver,
-                        onColorMode = { colorPrefs.mode = it; colorMode = it },
-                        onOverride = { id, color -> colorPrefs.setOverride(id, color); overrides = colorPrefs.overrides() },
+                        onColorMode = {
+                            colorPrefs.mode = it
+                            colorMode = it
+                        },
+                        onOverride = { id, color ->
+                            colorPrefs.setOverride(id, color)
+                            overrides = colorPrefs.overrides()
+                        },
                         startTab = startTab,
-                        onStartTab = { startPrefs.startTab = it; startTab = it },
+                        onStartTab = {
+                            startPrefs.startTab = it
+                            startTab = it
+                        },
                         defaultCalendar = defaultCalendar,
-                        onDefaultCalendar = { newEventPrefs.calendarId = it; defaultCalendar = it },
+                        onDefaultCalendar = {
+                            newEventPrefs.calendarId = it
+                            defaultCalendar = it
+                        },
                     )
                 }
             }

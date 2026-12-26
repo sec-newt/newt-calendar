@@ -15,7 +15,16 @@ private fun Month.word() = name.lowercase().replaceFirstChar { it.uppercase() }
 
 /** "1st", "2nd", "3rd", "11th", "22nd" ... */
 internal fun ordinal(n: Int): String {
-    val suffix = if (n % 100 in 11..13) "th" else when (n % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }
+    val suffix = if (n % 100 in 11..13) {
+        "th"
+    } else {
+        when (n % 10) {
+            1 -> "st";
+            2 -> "nd";
+            3 -> "rd";
+            else -> "th"
+        }
+    }
     return "$n$suffix"
 }
 

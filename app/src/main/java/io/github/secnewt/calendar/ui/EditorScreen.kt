@@ -4,16 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -38,8 +38,8 @@ import io.github.secnewt.calendar.data.SeriesScope
 import io.github.secnewt.calendar.editor.REMINDER_CHOICES
 import io.github.secnewt.calendar.editor.applyScope
 import io.github.secnewt.calendar.editor.draftFrom
-import io.github.secnewt.calendar.importing.IncomingEvent
 import io.github.secnewt.calendar.editor.newDraft
+import io.github.secnewt.calendar.importing.IncomingEvent
 import io.github.secnewt.calendar.repeat.ParsedRule
 import io.github.secnewt.calendar.repeat.parseRrule
 import io.github.secnewt.calendar.repeat.toRrule
@@ -150,8 +150,9 @@ private fun EditorForm(
     var problem by remember { mutableStateOf<String?>(null) }
 
     val customDates = remember(original) {
-        if (original == null || repeat !is ParsedRule.Custom) emptyList()
-        else {
+        if (original == null || repeat !is ParsedRule.Custom) {
+            emptyList()
+        } else {
             val from0 = today.atStartOfDay(zone).toInstant().toEpochMilli()
             store.occurrences(from0, from0 + Duration.ofDays(800).toMillis())
                 .filter { it.eventId == original.id }.take(5)
@@ -211,9 +212,12 @@ private fun EditorForm(
                 "More actions",
                 buildList {
                     if (repeating && occurrenceBegin != null) {
-                        add(MoreAction("Skip ${Words.shortDate(from.start.toLocalDate())} only", null) {
-                            store.skip(original.id!!, occurrenceBegin); onDone()
-                        })
+                        add(
+                            MoreAction("Skip ${Words.shortDate(from.start.toLocalDate())} only", null) {
+                                store.skip(original.id!!, occurrenceBegin)
+                                onDone()
+                            },
+                        )
                     }
                     add(MoreAction("Delete event", Icons.Filled.Delete) { asking = if (repeating) Ask.DELETE_SCOPE else Ask.DELETE })
                 },
@@ -254,11 +258,13 @@ private fun EditorForm(
                 start = d.atTime(start.toLocalTime())
                 end = start.plus(length)
             })
-            if (!allDay) TimeButton(start.toLocalTime(), "Start time", { t ->
-                val length = Duration.between(start, end)
-                start = start.toLocalDate().atTime(t)
-                end = start.plus(length)
-            })
+            if (!allDay) {
+                TimeButton(start.toLocalTime(), "Start time", { t ->
+                    val length = Duration.between(start, end)
+                    start = start.toLocalDate().atTime(t)
+                    end = start.plus(length)
+                })
+            }
         }
         FieldLabel(if (allDay) "Last day" else "Ends")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
